@@ -190,6 +190,7 @@ Most skills use the Harness MCP v2 server which provides these generic tools:
 | `harness_describe` | Get resource schema |
 | `harness_diagnose` | Diagnose issues |
 | `harness_status` | Check system status |
+| `harness_schema` | Fetch JSON Schema for YAML entities |
 
 All tools use a `resource_type` parameter to dispatch to the correct Harness API.
 

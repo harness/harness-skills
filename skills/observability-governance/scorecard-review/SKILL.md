@@ -45,12 +45,12 @@ Parameters:
   project_id: "<project>"
 ```
 
-Get specific entity score:
+Get specific entity score summary:
 
 ```
 Call MCP tool: harness_get
 Parameters:
-  resource_type: "idp_score"
+  resource_type: "idp_score_summary"
   resource_id: "<entity_id>"
 ```
 
@@ -114,9 +114,10 @@ Parameters:
 | Resource Type | Operations | Description |
 |--------------|-----------|-------------|
 | `idp_entity` | list, get | Catalog entities |
-| `idp_score` | list, get | Scorecard scores |
-| `idp_tech_doc` | list, get | Technical docs |
-| `idp_workflow` | list, get | IDP workflows |
+| `idp_score` | list | Scorecard scores |
+| `idp_score_summary` | get | Per-entity scorecard summary |
+| `idp_tech_doc` | list | Technical docs |
+| `idp_workflow` | list, execute | IDP workflows |
 
 ## Examples
 

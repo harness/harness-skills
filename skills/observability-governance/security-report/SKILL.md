@@ -26,32 +26,33 @@ Parameters:
   project_id: "<project>"
 ```
 
-### Step 2: Get Vulnerability Details
-
-```
-Call MCP tool: harness_get
-Parameters:
-  resource_type: "security_issue"
-  resource_id: "<issue_id>"
-```
-
-### Step 3: List SBOMs
+### Step 2: Filter Vulnerability Details & Discover Available Filters
 
 ```
 Call MCP tool: harness_list
 Parameters:
-  resource_type: "scs_sbom"
+  resource_type: "security_issue_filter"
   org_id: "<organization>"
   project_id: "<project>"
 ```
 
-### Step 4: Get SBOM Details
+### Step 3: List Tracked Artifact Sources
+
+```
+Call MCP tool: harness_list
+Parameters:
+  resource_type: "scs_artifact_source"
+  org_id: "<organization>"
+  project_id: "<project>"
+```
+
+### Step 4: Get SBOM Details for an Artifact
 
 ```
 Call MCP tool: harness_get
 Parameters:
   resource_type: "scs_sbom"
-  resource_id: "<sbom_id>"
+  resource_id: "<artifact_id>"
 ```
 
 ### Step 5: Check Artifact Components
@@ -64,14 +65,13 @@ Parameters:
   project_id: "<project>"
 ```
 
-### Step 6: Get Remediation Guidance
+### Step 6: Get Remediation Guidance for an Artifact
 
 ```
-Call MCP tool: harness_list
+Call MCP tool: harness_get
 Parameters:
   resource_type: "scs_artifact_remediation"
-  org_id: "<organization>"
-  project_id: "<project>"
+  resource_id: "<artifact_id>"
 ```
 
 ### Step 7: Check Compliance
@@ -105,12 +105,12 @@ Parameters:
   body: <exemption details>
 ```
 
-Approve or revoke an exemption:
+Approve or reject an exemption:
 ```
 Call MCP tool: harness_execute
 Parameters:
   resource_type: "security_exemption"
-  action: "approve"    # or "revoke"
+  action: "approve"    # or "reject"
   resource_id: "<exemption_id>"
 ```
 
@@ -150,13 +150,15 @@ Parameters:
 
 | Resource Type | Operations | Description |
 |--------------|-----------|-------------|
-| `security_issue` | list, get | Vulnerabilities from scans |
-| `security_exemption` | list, get, create, update | Exemption management |
-| `scs_sbom` | list, get | Software Bill of Materials |
+| `security_issue` | list | Vulnerabilities from scans |
+| `security_issue_filter` | list | Available vulnerability filter values |
+| `security_exemption` | list, create, execute(approve/reject) | Exemption management |
+| `scs_artifact_source` | list | Tracked artifact sources |
+| `scs_sbom` | get | Software Bill of Materials by artifact |
 | `scs_artifact_component` | list | Components in artifacts |
-| `scs_artifact_remediation` | list | Fix recommendations |
+| `scs_artifact_remediation` | get | Fix recommendations by artifact |
 | `scs_compliance_result` | list | Policy compliance results |
-| `scs_opa_policy` | list | OPA policy status |
+| `policy` | list, get | OPA governance policies |
 
 ## Examples
 

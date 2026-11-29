@@ -172,7 +172,7 @@ Related: `sei_ai_impact`, `sei_ai_usage`, `sei_ai_raw_metric`.
 | `sei_dora_metric` | get (+ `metric` param) | All 6 DORA variants: deployment_frequency, deployment_frequency_drilldown, lead_time, change_failure_rate, change_failure_rate_drilldown, mttr |
 | `sei_team` | list, get | Team definitions |
 | `sei_team_detail` | list (+ `aspect` param: developers / integrations / integration_filters) | Per-team sub-resources |
-| `sei_metric` | list, get | Generic metrics |
+| `sei_metric` | list | Generic metrics |
 | `sei_productivity_metric` | get | Productivity metrics |
 | `sei_org_tree` | list, get | Organization structure |
 | `sei_org_tree_detail` | list, get | Org tree detail |
@@ -180,7 +180,7 @@ Related: `sei_ai_impact`, `sei_ai_usage`, `sei_ai_raw_metric`.
 | `sei_ai_adoption` | get | AI adoption metrics |
 | `sei_ai_impact` | get | AI impact metrics |
 | `sei_ai_usage` | get | AI usage metrics |
-| `sei_ai_raw_metric` | get | Raw AI metrics |
+| `sei_ai_raw_metric` | list | Raw AI metrics |
 
 ## Examples
 

@@ -4,7 +4,7 @@
     "name": "Harness"
   },
   "metadata": {
-    "description": "75 Harness skills for AI coding agents, as 10 domain plugins."
+    "description": "70 Harness skills for AI coding agents, as 10 domain plugins."
   },
   "plugins": [
     {
@@ -123,7 +123,7 @@
     {
       "name": "harness-platform",
       "displayName": "Harness Platform Operations",
-      "description": "8 skills: Operate delegates, IaCM workspaces, cloud development environments, artifact registries, SBOMs, supply chain and pull requests.",
+      "description": "7 skills: Operate delegates, IaCM workspaces, cloud development environments, artifact registries, SBOMs, supply chain and pull requests.",
       "source": ".",
       "strict": false,
       "skills": [
@@ -170,7 +170,7 @@
     {
       "name": "harness-observability-governance",
       "displayName": "Harness Observability & Governance",
-      "description": "19 skills: Costs, DORA, SLOs, chaos, scorecards, audits, OPA policies, IDP, SEI analytics and deployment risk insights.",
+      "description": "15 skills: Costs, DORA, SLOs, chaos, scorecards, audits, OPA policies, IDP, SEI analytics and deployment risk insights.",
       "source": ".",
       "strict": false,
       "skills": [

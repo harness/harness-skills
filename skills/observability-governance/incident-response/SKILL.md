@@ -5,7 +5,7 @@ description: >-
   assess blast radius and downstream service impact, and generate comprehensive postmortem
   documents. Use when asked to investigate an incident, determine if a deployment caused an
   issue, assess blast radius, or create a postmortem. Do NOT use for pipeline debugging
-  (use debug-pipeline instead) or SLO management (use manage-slos instead). Trigger phrases:
+  (use debug-pipeline instead). Trigger phrases:
   incident, deployment correlation, blast radius, postmortem, root cause, service impact,
   outage analysis, rollback decision, incident timeline, deployment caused, which deploy.
 metadata:

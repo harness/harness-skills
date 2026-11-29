@@ -24,12 +24,12 @@ Generate Harness Secret definitions and manage secrets via MCP v2 tools.
 
 | Tool | Resource Type | Purpose |
 |------|--------------|---------|
-| `harness_list` | `secret` | List existing secrets |
-| `harness_get` | `secret` | Get secret metadata (not the value) |
-| `harness_create` | `secret` | Create a new secret |
-| `harness_update` | `secret` | Update secret metadata or value |
-| `harness_delete` | `secret` | Delete a secret |
-| `harness_describe` | `secret` | Discover secret resource schema |
+| `harness_list` | `secret` | List existing secret metadata (values are never returned) |
+| `harness_get` | `secret` | Get secret metadata by identifier (values are never returned) |
+| `harness_schema` | `secret` | Fetch the authoritative Secret JSON Schema (`SecretText`, `SecretFile`, `SSHKey`, `WinRmCredentials`) |
+| `harness_describe` | `secret` | Discover `secret` scope and filter metadata |
+
+> **Security boundary:** `harness-mcp-v2` exposes `secret` as **read-only metadata** (`list` and `get` only) so plaintext secret values never pass through LLM tool arguments. Generate validated Secret YAML with `<secret_value>` placeholders or external secret manager paths (`Reference`) for the user to apply in the Harness UI, CLI, or GitOps repo, then verify metadata with `harness_get(resource_type="secret")`.
 
 ## Secret Types
 
@@ -79,27 +79,30 @@ harness_list(
 )
 ```
 
-### Step 3: Create the Secret
+### Step 3: Validate Schema & Generate Secret YAML
+
+Inspect the exact subtype schema first, then emit YAML with a `<secret_value>` placeholder (never ask for or embed raw secret values in chat):
 
 ```
-harness_create(
-  resource_type="secret",
-  org_id="<org>",
-  project_id="<project>",
-  body={
-    "secret": {
-      "identifier": "my_api_key",
-      "name": "My API Key",
-      "type": "SecretText",
-      "spec": {
-        "secret_manager_identifier": "harnessSecretManager",
-        "value_type": "Inline",
-        "value": "<value>"
-      }
-    }
-  }
+harness_schema(
+  resource_type="secret"
 )
 ```
+
+```yaml
+secret:
+  identifier: my_api_key
+  name: My API Key
+  orgIdentifier: <org>
+  projectIdentifier: <project>
+  type: SecretText
+  spec:
+    secretManagerIdentifier: harnessSecretManager
+    valueType: Inline
+    value: <secret_value>
+```
+
+Have the user create/apply the secret in Harness UI, CLI, or GitOps with the real secret value (or external secret manager `Reference` path), then verify its metadata in Step 4.
 
 ### Step 4: Verify Creation
 

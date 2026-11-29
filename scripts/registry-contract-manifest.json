@@ -1,0 +1,6128 @@
+{
+  "schemaVersion": 1,
+  "serverVersion": "3.2.42",
+  "tools": [
+    "harness_list",
+    "harness_get",
+    "harness_create",
+    "harness_update",
+    "harness_delete",
+    "harness_execute",
+    "harness_diagnose",
+    "harness_search",
+    "harness_describe",
+    "harness_status",
+    "harness_schema"
+  ],
+  "toolsets": [
+    "access_control",
+    "agents",
+    "ai-evals",
+    "aicr",
+    "alerts",
+    "ansible",
+    "appsec",
+    "audit",
+    "autonomous_work",
+    "ccm",
+    "chaos",
+    "connectors",
+    "dashboards",
+    "dbops",
+    "delegates",
+    "deploys",
+    "environments",
+    "evidence-vault",
+    "feature-flags",
+    "file_store",
+    "freeze",
+    "gitops",
+    "governance",
+    "iacm",
+    "idp",
+    "incidents",
+    "infrastructure",
+    "knowledge-graph",
+    "logs",
+    "observability-evaluations",
+    "overrides",
+    "pipelines",
+    "platform",
+    "pull-requests",
+    "registries",
+    "registries-firewall",
+    "registries-lifecycle",
+    "registries-v3",
+    "release-management",
+    "repositories",
+    "runbooks",
+    "scs",
+    "secrets",
+    "sei",
+    "semantic-layer",
+    "services",
+    "settings",
+    "sto",
+    "templates",
+    "timelines",
+    "unified-search",
+    "vibe"
+  ],
+  "deprecatedResourceAliases": {
+    "artifact_scan_v3": "artifact_scan",
+    "bulk_scan_evaluation_v3": "bulk_scan_evaluation",
+    "file_metadata_v3": "file_metadata",
+    "file_v3": "package_file",
+    "firewall_exception_v3": "firewall_exception",
+    "firewall_exception_version_v3": "firewall_exception_version",
+    "metadata_key_v3": "metadata_key",
+    "metadata_value_v3": "metadata_value",
+    "package_metadata_v3": "package_metadata",
+    "package_v3": "package",
+    "registry_metadata_v3": "registry_metadata",
+    "version_metadata_v3": "version_metadata",
+    "version_v3": "package_version"
+  },
+  "schemaUris": [
+    "schema:///agent-pipeline",
+    "schema:///inputSet_v1",
+    "schema:///overlayInputSet_v1",
+    "schema:///pipeline",
+    "schema:///pipeline_v1",
+    "schema:///template",
+    "schema:///template_v1",
+    "schema:///trigger"
+  ],
+  "resources": {
+    "activity_timeline": {
+      "toolset": "timelines",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [
+        "post_message"
+      ],
+      "identifierFields": [
+        "activity_id"
+      ],
+      "listFilterFields": [
+        "activity_id",
+        "cursor",
+        "event_groups",
+        "sort_direction"
+      ]
+    },
+    "agent": {
+      "toolset": "agents",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "agent_id"
+      ],
+      "listFilterFields": [
+        "order",
+        "page",
+        "search_term",
+        "size",
+        "sort"
+      ]
+    },
+    "ai_budget": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "budget_id"
+      ],
+      "listFilterFields": [
+        "folder_id",
+        "search_term",
+        "sort_field",
+        "sort_order"
+      ]
+    },
+    "ai_budget_consumption": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "ai_budget_override_request": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "create",
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "approve",
+        "reject"
+      ],
+      "identifierFields": [
+        "budget_id",
+        "override_request_id"
+      ],
+      "listFilterFields": [
+        "sort_field",
+        "sort_order",
+        "status",
+        "subject_id"
+      ]
+    },
+    "ai_budget_overview": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "budget_id"
+      ],
+      "listFilterFields": []
+    },
+    "aicr_convention": {
+      "toolset": "aicr",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "convention_id"
+      ],
+      "listFilterFields": [
+        "query",
+        "status"
+      ]
+    },
+    "aicr_finding": {
+      "toolset": "aicr",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [
+        "dismiss",
+        "undo_dismiss"
+      ],
+      "identifierFields": [
+        "repo_id",
+        "pr_number",
+        "finding_key"
+      ],
+      "listFilterFields": [
+        "category",
+        "include_duplicates",
+        "language",
+        "path",
+        "severity",
+        "source"
+      ]
+    },
+    "aicr_gate": {
+      "toolset": "aicr",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [
+        "set"
+      ],
+      "identifierFields": [
+        "repo_id"
+      ],
+      "listFilterFields": []
+    },
+    "aicr_repository": {
+      "toolset": "aicr",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [
+        "disable",
+        "enable"
+      ],
+      "identifierFields": [
+        "repo_id"
+      ],
+      "listFilterFields": [
+        "query"
+      ]
+    },
+    "aicr_review": {
+      "toolset": "aicr",
+      "scope": "account",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "request_review",
+        "review_status"
+      ],
+      "identifierFields": [
+        "repo_id",
+        "pr_number"
+      ],
+      "listFilterFields": [
+        "order",
+        "query",
+        "sort",
+        "status"
+      ]
+    },
+    "aicr_rule": {
+      "toolset": "aicr",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "override"
+      ],
+      "identifierFields": [
+        "rule_id"
+      ],
+      "listFilterFields": [
+        "query",
+        "status"
+      ]
+    },
+    "aicr_run": {
+      "toolset": "aicr",
+      "scope": "account",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "repo_id",
+        "run_id"
+      ],
+      "listFilterFields": []
+    },
+    "aicr_setting": {
+      "toolset": "aicr",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [
+        "set"
+      ],
+      "identifierFields": [
+        "repo_id"
+      ],
+      "listFilterFields": []
+    },
+    "alert": {
+      "toolset": "alerts",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "acknowledge",
+        "dismiss",
+        "resolve"
+      ],
+      "identifierFields": [
+        "alert_id"
+      ],
+      "listFilterFields": [
+        "created_after",
+        "created_before",
+        "environment",
+        "impacted_service",
+        "priority",
+        "sort_direction",
+        "sort_field",
+        "status",
+        "template_short_id",
+        "text"
+      ]
+    },
+    "ansible_activity": {
+      "toolset": "ansible",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "activity_id"
+      ],
+      "listFilterFields": [
+        "page",
+        "size"
+      ]
+    },
+    "ansible_host": {
+      "toolset": "ansible",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "host_id"
+      ],
+      "listFilterFields": [
+        "page",
+        "search_term",
+        "size"
+      ]
+    },
+    "ansible_host_activity": {
+      "toolset": "ansible",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "host_id"
+      ],
+      "listFilterFields": [
+        "host_id",
+        "page",
+        "size"
+      ]
+    },
+    "ansible_inventory": {
+      "toolset": "ansible",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "inventory_id"
+      ],
+      "listFilterFields": [
+        "page",
+        "search_term",
+        "size"
+      ]
+    },
+    "ansible_playbook": {
+      "toolset": "ansible",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "playbook_id"
+      ],
+      "listFilterFields": [
+        "page",
+        "search_term",
+        "size"
+      ]
+    },
+    "approval_instance": {
+      "toolset": "pipelines",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [
+        "approve",
+        "reject"
+      ],
+      "identifierFields": [
+        "execution_id"
+      ],
+      "listFilterFields": [
+        "approval_status",
+        "approval_type",
+        "execution_id",
+        "node_execution_id"
+      ]
+    },
+    "appsec_api": {
+      "toolset": "appsec",
+      "scope": "account",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "api_id"
+      ],
+      "listFilterFields": [
+        "application_group_ids",
+        "attributes",
+        "change_label",
+        "datatype_ids",
+        "end_time",
+        "environment",
+        "has_pii",
+        "is_ai_asset",
+        "is_authenticated",
+        "is_external",
+        "name_regex",
+        "risk_score_category",
+        "service_id",
+        "service_name",
+        "sort_by",
+        "start_time",
+        "time_filter"
+      ]
+    },
+    "appsec_api_span": {
+      "toolset": "appsec",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "api_id"
+      ],
+      "listFilterFields": [
+        "api_id",
+        "limit",
+        "lookback_hours"
+      ]
+    },
+    "appsec_api_spec": {
+      "toolset": "appsec",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "api_id"
+      ],
+      "listFilterFields": []
+    },
+    "appsec_ast_scan": {
+      "toolset": "appsec",
+      "scope": "account",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "suite_id"
+      ],
+      "listFilterFields": [
+        "data_source",
+        "scan_id",
+        "scan_run_number",
+        "suite_id",
+        "suite_name"
+      ]
+    },
+    "appsec_datatype": {
+      "toolset": "appsec",
+      "scope": "account",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "datatype_id"
+      ],
+      "listFilterFields": [
+        "ids",
+        "names",
+        "sensitivity"
+      ]
+    },
+    "appsec_entity": {
+      "toolset": "appsec",
+      "scope": "account",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "entity_id"
+      ],
+      "listFilterFields": [
+        "actor_status",
+        "asset_type",
+        "attributes",
+        "end_time",
+        "environment",
+        "genai_types",
+        "has_sensitive_data",
+        "ids",
+        "is_ai_asset",
+        "names",
+        "parent_id",
+        "scope",
+        "score_category",
+        "start_time",
+        "time_filter"
+      ]
+    },
+    "appsec_inventory_trend": {
+      "toolset": "appsec",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": [
+        "application_group_ids",
+        "period_days",
+        "severity",
+        "trend_type"
+      ]
+    },
+    "appsec_security_event": {
+      "toolset": "appsec",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "event_id"
+      ],
+      "listFilterFields": [
+        "actor_id",
+        "api_id",
+        "end_time",
+        "environment",
+        "group_by",
+        "ip_address",
+        "is_gen_ai",
+        "mode",
+        "scope",
+        "service_name",
+        "start_time",
+        "time_filter"
+      ]
+    },
+    "appsec_threat_activity": {
+      "toolset": "appsec",
+      "scope": "account",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "threat_activity_id"
+      ],
+      "listFilterFields": [
+        "actor_ids",
+        "api_ids",
+        "behaviour",
+        "domain_ids",
+        "end_time",
+        "event_category",
+        "group_by",
+        "service_ids",
+        "severity",
+        "start_time",
+        "time_filter"
+      ]
+    },
+    "appsec_vulnerability": {
+      "toolset": "appsec",
+      "scope": "account",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "enum_values"
+      ],
+      "identifierFields": [
+        "vulnerability_id"
+      ],
+      "listFilterFields": [
+        "affected_entity_type",
+        "category",
+        "entity_id",
+        "entity_name",
+        "environment_id",
+        "group_by",
+        "has_jira",
+        "is_ai_asset",
+        "owasp_api_top10",
+        "service_id",
+        "severity",
+        "sources",
+        "status",
+        "sub_category"
+      ]
+    },
+    "artifact": {
+      "toolset": "registries",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "registry_id",
+        "artifact_id"
+      ],
+      "listFilterFields": [
+        "search"
+      ]
+    },
+    "artifact_file": {
+      "toolset": "registries",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "registry_id",
+        "artifact_id",
+        "version"
+      ],
+      "listFilterFields": []
+    },
+    "artifact_scan": {
+      "toolset": "registries-firewall",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "bulk_evaluate",
+        "evaluate",
+        "evaluate_packages"
+      ],
+      "identifierFields": [
+        "scan_id"
+      ],
+      "listFilterFields": [
+        "categories",
+        "package_types",
+        "policy_set_ref",
+        "registry_ids",
+        "scan_id",
+        "scan_status",
+        "scope",
+        "search_term",
+        "sort"
+      ]
+    },
+    "artifact_security": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "source_id",
+        "artifact_id"
+      ],
+      "listFilterFields": [
+        "search_term",
+        "source_id"
+      ]
+    },
+    "artifact_version": {
+      "toolset": "registries",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "registry_id",
+        "artifact_id",
+        "version"
+      ],
+      "listFilterFields": [
+        "search"
+      ]
+    },
+    "attestation": {
+      "toolset": "evidence-vault",
+      "scope": "account",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "download"
+      ],
+      "identifierFields": [
+        "gitoid_sha256"
+      ],
+      "listFilterFields": [
+        "end_time",
+        "order",
+        "scopes",
+        "search_term",
+        "sort",
+        "sources",
+        "start_time",
+        "subject_digest",
+        "subject_name",
+        "types"
+      ]
+    },
+    "audit_event": {
+      "toolset": "audit",
+      "scope": "account",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "audit_id"
+      ],
+      "listFilterFields": [
+        "action",
+        "audit_resource_type",
+        "end_time",
+        "module",
+        "search_term",
+        "start_time"
+      ]
+    },
+    "branch": {
+      "toolset": "repositories",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "repo_id",
+        "branch_name"
+      ],
+      "listFilterFields": [
+        "order",
+        "query",
+        "sort"
+      ]
+    },
+    "budget": {
+      "toolset": "autonomous_work",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "grant"
+      ],
+      "identifierFields": [
+        "budget_id"
+      ],
+      "listFilterFields": []
+    },
+    "budget_usage": {
+      "toolset": "autonomous_work",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "budget_id"
+      ],
+      "listFilterFields": []
+    },
+    "bulk_scan_evaluation": {
+      "toolset": "registries-firewall",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "evaluation_id"
+      ],
+      "listFilterFields": []
+    },
+    "capability": {
+      "toolset": "autonomous_work",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "capability_id"
+      ],
+      "listFilterFields": []
+    },
+    "chaos_action": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "get_manifest",
+        "list_metadata"
+      ],
+      "identifierFields": [
+        "action_id"
+      ],
+      "listFilterFields": [
+        "entity_type",
+        "hub_identity",
+        "include_all_scope",
+        "infra_type",
+        "search"
+      ]
+    },
+    "chaos_action_template": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "compare_revisions",
+        "get_variables",
+        "list_revisions"
+      ],
+      "identifierFields": [
+        "template_identity"
+      ],
+      "listFilterFields": [
+        "entity_type",
+        "hub_identity",
+        "include_all_scope",
+        "infra_type",
+        "search"
+      ]
+    },
+    "chaos_application_map": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "delete",
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "map_id"
+      ],
+      "listFilterFields": [
+        "all",
+        "environment_id",
+        "infra_id",
+        "minimal",
+        "search"
+      ]
+    },
+    "chaos_component_variable": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "identifier"
+      ],
+      "listFilterFields": []
+    },
+    "chaos_dashboard": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "identity"
+      ],
+      "listFilterFields": [
+        "category",
+        "favourite",
+        "search",
+        "sort_ascending",
+        "sort_field",
+        "tags"
+      ]
+    },
+    "chaos_dr_test": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "dr_test_id"
+      ],
+      "listFilterFields": [
+        "sort"
+      ]
+    },
+    "chaos_enabled_infrastructure": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "infra_id"
+      ],
+      "listFilterFields": [
+        "environment_id",
+        "infra_scope",
+        "infra_type",
+        "is_ai_enabled",
+        "search"
+      ]
+    },
+    "chaos_environment": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": [
+        "environment_type",
+        "search_term",
+        "sort"
+      ]
+    },
+    "chaos_experiment": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "list_metadata",
+        "run",
+        "stop",
+        "update_cron"
+      ],
+      "identifierFields": [
+        "experiment_id"
+      ],
+      "listFilterFields": [
+        "end_time",
+        "environment_id",
+        "exclude_automation",
+        "experiment_ids",
+        "experiment_type",
+        "identities",
+        "infra_ids",
+        "infra_types",
+        "is_cron_enabled",
+        "my_experiments",
+        "search",
+        "sort_ascending",
+        "sort_field",
+        "start_time",
+        "status",
+        "tags"
+      ]
+    },
+    "chaos_experiment_run": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "experiment_id"
+      ],
+      "listFilterFields": []
+    },
+    "chaos_experiment_template": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "compare_revisions",
+        "create_from_template",
+        "get_variables",
+        "get_yaml",
+        "list_revisions"
+      ],
+      "identifierFields": [
+        "template_id"
+      ],
+      "listFilterFields": [
+        "hub_identity",
+        "include_all_scope",
+        "infrastructure",
+        "infrastructure_type",
+        "search",
+        "sort_ascending",
+        "sort_field",
+        "tags"
+      ]
+    },
+    "chaos_experiment_variable": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "experiment_id"
+      ],
+      "listFilterFields": [
+        "experiment_id",
+        "is_identity"
+      ]
+    },
+    "chaos_fault": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "delete",
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "get_variables",
+        "get_yaml",
+        "list_metadata"
+      ],
+      "identifierFields": [
+        "fault_id"
+      ],
+      "listFilterFields": [
+        "category",
+        "infrastructure",
+        "infrastructure_type",
+        "is_enterprise",
+        "search",
+        "sort_ascending",
+        "sort_field",
+        "tags",
+        "type"
+      ]
+    },
+    "chaos_fault_experiment_run": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "fault_id"
+      ],
+      "listFilterFields": [
+        "fault_id",
+        "is_enterprise"
+      ]
+    },
+    "chaos_fault_template": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "compare_revisions",
+        "get_variables",
+        "get_yaml",
+        "list_revisions"
+      ],
+      "identifierFields": [
+        "template_identity"
+      ],
+      "listFilterFields": [
+        "category",
+        "hub_identity",
+        "include_all_scope",
+        "infrastructure",
+        "infrastructure_type",
+        "is_enterprise",
+        "permissions_required",
+        "search",
+        "sort_ascending",
+        "sort_field",
+        "tags",
+        "type"
+      ]
+    },
+    "chaos_guard_condition": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "condition_id"
+      ],
+      "listFilterFields": [
+        "infrastructure_type",
+        "search",
+        "sort_ascending",
+        "sort_field",
+        "tags"
+      ]
+    },
+    "chaos_guard_rule": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "enable"
+      ],
+      "identifierFields": [
+        "rule_id"
+      ],
+      "listFilterFields": [
+        "infrastructure_type",
+        "search",
+        "sort_ascending",
+        "sort_field",
+        "tags"
+      ]
+    },
+    "chaos_hub": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "list_metadata"
+      ],
+      "identifierFields": [
+        "hub_id"
+      ],
+      "listFilterFields": [
+        "include_all_scope",
+        "search"
+      ]
+    },
+    "chaos_hub_fault": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": [
+        "entity_type",
+        "hub_identity",
+        "include_all_scope",
+        "infra_type",
+        "only_templatised_faults",
+        "permissions_required",
+        "search"
+      ]
+    },
+    "chaos_image_registry": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "get",
+        "update"
+      ],
+      "executeActions": [
+        "resolve"
+      ],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "chaos_infrastructure": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "infra_id"
+      ],
+      "listFilterFields": [
+        "status"
+      ]
+    },
+    "chaos_input_set": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "experiment_id",
+        "inputset_id"
+      ],
+      "listFilterFields": [
+        "experiment_id",
+        "is_identity"
+      ]
+    },
+    "chaos_k8s_infrastructure": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "check_health",
+        "get_manifest",
+        "get_yaml",
+        "helm_command"
+      ],
+      "identifierFields": [
+        "identity"
+      ],
+      "listFilterFields": [
+        "environment_id",
+        "include_legacy_infra",
+        "infra_type",
+        "search",
+        "status"
+      ]
+    },
+    "chaos_loadtest": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "convert_har",
+        "estimate_workers",
+        "run",
+        "stop"
+      ],
+      "identifierFields": [
+        "loadtest_id"
+      ],
+      "listFilterFields": [
+        "environment_id",
+        "search",
+        "sort_ascending",
+        "sort_field",
+        "tags",
+        "tool_type"
+      ]
+    },
+    "chaos_loadtest_run": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "ai_insights",
+        "generate_ai_insights",
+        "live_metrics",
+        "status"
+      ],
+      "identifierFields": [
+        "run_id"
+      ],
+      "listFilterFields": [
+        "loadtest_id",
+        "search",
+        "sort_ascending",
+        "sort_field",
+        "status"
+      ]
+    },
+    "chaos_onboarding": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "confirm_discovery",
+        "confirm_experiment_creation",
+        "confirm_experiment_run",
+        "confirm_network_map",
+        "confirm_risk_scan",
+        "confirm_service_onboarding",
+        "list_services",
+        "onboard_services",
+        "risk_scan",
+        "skip",
+        "stats",
+        "stop",
+        "trigger_risk_scan"
+      ],
+      "identifierFields": [
+        "onboarding_id"
+      ],
+      "listFilterFields": [
+        "search"
+      ]
+    },
+    "chaos_pipeline_onboarding": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "can_onboard"
+      ],
+      "identifierFields": [
+        "pipeline_identity"
+      ],
+      "listFilterFields": []
+    },
+    "chaos_probe": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "enable",
+        "get_manifest",
+        "list_metadata",
+        "verify"
+      ],
+      "identifierFields": [
+        "probe_id"
+      ],
+      "listFilterFields": [
+        "end_date",
+        "entity_type",
+        "infra_type",
+        "probe_ids",
+        "search",
+        "sort_ascending",
+        "sort_field",
+        "start_date",
+        "tags"
+      ]
+    },
+    "chaos_probe_in_run": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": [
+        "experiment_run_ids",
+        "notify_ids"
+      ]
+    },
+    "chaos_probe_template": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "get_variables"
+      ],
+      "identifierFields": [
+        "template_identity"
+      ],
+      "listFilterFields": [
+        "entity_type",
+        "hub_identity",
+        "include_all_scope",
+        "infra_type",
+        "search"
+      ]
+    },
+    "chaos_recommendation": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "recommendation_id"
+      ],
+      "listFilterFields": []
+    },
+    "chaos_risk": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "risk_id"
+      ],
+      "listFilterFields": [
+        "category",
+        "include_all_scope",
+        "infrastructure",
+        "search",
+        "sort_ascending",
+        "sort_field",
+        "tags"
+      ]
+    },
+    "chaos_risk_rule": {
+      "toolset": "chaos",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "identity"
+      ],
+      "listFilterFields": [
+        "custom_only",
+        "data_source",
+        "include_in_passive_scan",
+        "is_system",
+        "search",
+        "sort_ascending",
+        "sort_field",
+        "tags"
+      ]
+    },
+    "chaos_risk_scan": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "abort",
+        "heatmap",
+        "report",
+        "report_download",
+        "retry",
+        "submit_findings"
+      ],
+      "identifierFields": [
+        "identity"
+      ],
+      "listFilterFields": [
+        "agent_identity",
+        "end_time",
+        "environment_identity",
+        "pipeline_identity",
+        "scan_type",
+        "search",
+        "sort_ascending",
+        "sort_field",
+        "start_time",
+        "status",
+        "tags"
+      ]
+    },
+    "chaos_service": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "list_experiment_runs",
+        "list_load_tests"
+      ],
+      "identifierFields": [
+        "identity"
+      ],
+      "listFilterFields": [
+        "environment_ids",
+        "include_all_scope",
+        "infrastructure_ids",
+        "onboarding_id",
+        "probe_ids",
+        "search",
+        "tags"
+      ]
+    },
+    "code_repo_security": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "repo_id"
+      ],
+      "listFilterFields": [
+        "search_term"
+      ]
+    },
+    "commit": {
+      "toolset": "repositories",
+      "scope": "account",
+      "operations": [
+        "create",
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "diff",
+        "diff_stats"
+      ],
+      "identifierFields": [
+        "repo_id",
+        "commit_sha"
+      ],
+      "listFilterFields": [
+        "committer",
+        "git_ref",
+        "path",
+        "since",
+        "until"
+      ]
+    },
+    "connector": {
+      "toolset": "connectors",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "test_connection"
+      ],
+      "identifierFields": [
+        "connector_id"
+      ],
+      "listFilterFields": [
+        "category",
+        "connectivity_statuses",
+        "connector_connectivity_modes",
+        "connector_identifiers",
+        "connector_names",
+        "description",
+        "include_all_connectors_available_at_scope",
+        "inheriting_credentials_from_delegate",
+        "search_term",
+        "tags",
+        "type"
+      ]
+    },
+    "connector_catalogue": {
+      "toolset": "connectors",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "content_source_connector": {
+      "toolset": "autonomous_work",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "set_default"
+      ],
+      "identifierFields": [
+        "source_type"
+      ],
+      "listFilterFields": []
+    },
+    "cost_account_overview": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "cost_anomaly": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [
+        "report_feedback"
+      ],
+      "identifierFields": [
+        "anomaly_id"
+      ],
+      "listFilterFields": [
+        "anomaly_view",
+        "end_time",
+        "limit",
+        "min_amount",
+        "min_anomalous_spend",
+        "offset",
+        "order_by_direction",
+        "order_by_field",
+        "perspective_id",
+        "search_text",
+        "start_time",
+        "status",
+        "time_filter"
+      ]
+    },
+    "cost_anomaly_drilldown": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "anomaly_id"
+      ],
+      "listFilterFields": [
+        "end_time",
+        "start_time"
+      ]
+    },
+    "cost_anomaly_summary": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "cost_breakdown": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "perspective_id"
+      ],
+      "listFilterFields": [
+        "end_time",
+        "group_by",
+        "limit",
+        "offset",
+        "perspective_id",
+        "start_time",
+        "time_filter"
+      ]
+    },
+    "cost_budget": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "bulk_delete",
+        "clone"
+      ],
+      "identifierFields": [
+        "budget_id"
+      ],
+      "listFilterFields": [
+        "budget_sort_type",
+        "limit",
+        "offset",
+        "perspective_name",
+        "search_term",
+        "sort_order"
+      ]
+    },
+    "cost_budget_group": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "budget_group_id"
+      ],
+      "listFilterFields": [
+        "budget_sort_type",
+        "sort_order"
+      ]
+    },
+    "cost_budget_variance": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "budget_id"
+      ],
+      "listFilterFields": []
+    },
+    "cost_category": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "category_id"
+      ],
+      "listFilterFields": [
+        "search",
+        "sort_order",
+        "sort_type"
+      ]
+    },
+    "cost_commitment": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "aspect",
+        "cloud_account_id"
+      ],
+      "listFilterFields": []
+    },
+    "cost_filter_value": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": [
+        "is_cluster_hourly_data",
+        "is_cluster_query",
+        "limit",
+        "offset",
+        "perspective_id",
+        "time_filter",
+        "value_sub_type",
+        "value_type"
+      ]
+    },
+    "cost_perspective": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "clone"
+      ],
+      "identifierFields": [
+        "perspective_id"
+      ],
+      "listFilterFields": [
+        "cloud_filter",
+        "search_term",
+        "sort_order",
+        "sort_type",
+        "view_ids",
+        "view_state",
+        "view_type"
+      ]
+    },
+    "cost_perspective_folder": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "move_perspectives"
+      ],
+      "identifierFields": [
+        "folder_id"
+      ],
+      "listFilterFields": [
+        "folder_name_pattern"
+      ]
+    },
+    "cost_recommendation": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "create_jira_ticket",
+        "create_snow_ticket",
+        "override_savings",
+        "update_state"
+      ],
+      "identifierFields": [
+        "perspective_id"
+      ],
+      "listFilterFields": [
+        "applied_at_end",
+        "applied_at_start",
+        "cost_buckets",
+        "cost_category",
+        "days_back",
+        "limit",
+        "min_saving",
+        "offset",
+        "recommendation_states",
+        "resource_types",
+        "sort_by",
+        "sort_order",
+        "time_filter"
+      ]
+    },
+    "cost_recommendation_count": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "cost_recommendation_detail": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "type_path",
+        "recommendation_id"
+      ],
+      "listFilterFields": []
+    },
+    "cost_recommendation_filter": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "cost_category"
+      ],
+      "listFilterFields": []
+    },
+    "cost_recommendation_stats": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "cost_summary": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "perspective_id"
+      ],
+      "listFilterFields": [
+        "end_time",
+        "start_time",
+        "time_filter"
+      ]
+    },
+    "cost_timeseries": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "perspective_id"
+      ],
+      "listFilterFields": [
+        "end_time",
+        "group_by",
+        "limit",
+        "perspective_id",
+        "start_time",
+        "time_filter",
+        "time_resolution"
+      ]
+    },
+    "custom_service": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "create",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "identity"
+      ],
+      "listFilterFields": [
+        "category",
+        "search",
+        "type"
+      ]
+    },
+    "dashboard": {
+      "toolset": "dashboards",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "dashboard_id"
+      ],
+      "listFilterFields": [
+        "folder_id",
+        "search_term",
+        "tags"
+      ]
+    },
+    "dashboard_data": {
+      "toolset": "dashboards",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "dashboard_id"
+      ],
+      "listFilterFields": []
+    },
+    "database_changeset_existence": {
+      "toolset": "dbops",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "dbschema_id"
+      ],
+      "listFilterFields": []
+    },
+    "database_default_authoring_instance": {
+      "toolset": "dbops",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "dbschema_id"
+      ],
+      "listFilterFields": []
+    },
+    "database_execute_llm_authoring_pipeline": {
+      "toolset": "dbops",
+      "scope": "project",
+      "operations": [],
+      "executeActions": [
+        "run"
+      ],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "database_instance": {
+      "toolset": "dbops",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "dbinstance_id"
+      ],
+      "listFilterFields": [
+        "dbschema_id",
+        "search_term"
+      ]
+    },
+    "database_llm_authoring_pipeline": {
+      "toolset": "dbops",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "dbschema_id"
+      ],
+      "listFilterFields": []
+    },
+    "database_schema": {
+      "toolset": "dbops",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "dbschema_id"
+      ],
+      "listFilterFields": [
+        "migration_type",
+        "search_term"
+      ]
+    },
+    "database_snapshot_object": {
+      "toolset": "dbops",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "dbschema_id",
+        "dbinstance_id"
+      ],
+      "listFilterFields": [
+        "dbinstance_id",
+        "dbschema_id",
+        "object_type"
+      ]
+    },
+    "delegate": {
+      "toolset": "delegates",
+      "scope": "account",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "delegate_id"
+      ],
+      "listFilterFields": [
+        "all",
+        "auto_upgrade",
+        "delegate_group_identifier",
+        "delegate_instance_filter",
+        "delegate_name",
+        "delegate_type",
+        "description",
+        "host_name",
+        "status",
+        "version_status"
+      ]
+    },
+    "delegate_token": {
+      "toolset": "delegates",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "get_delegates",
+        "revoke"
+      ],
+      "identifierFields": [
+        "token_name"
+      ],
+      "listFilterFields": [
+        "name",
+        "status"
+      ]
+    },
+    "deploy": {
+      "toolset": "deploys",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "deploy_id"
+      ],
+      "listFilterFields": [
+        "deployed_after",
+        "deployed_before",
+        "environment",
+        "service",
+        "sort_direction"
+      ]
+    },
+    "discovered_agent": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "identity"
+      ],
+      "listFilterFields": [
+        "all",
+        "environment_id",
+        "search"
+      ]
+    },
+    "discovered_namespace": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "agent_identity"
+      ],
+      "listFilterFields": [
+        "agent_identity",
+        "all",
+        "environment_id",
+        "name"
+      ]
+    },
+    "discovered_network_map": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "agent_identity"
+      ],
+      "listFilterFields": [
+        "agent_identity",
+        "all",
+        "environment_id",
+        "search"
+      ]
+    },
+    "discovered_service": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "agent_identity"
+      ],
+      "listFilterFields": [
+        "agent_identity",
+        "all",
+        "environment_id",
+        "namespace",
+        "search"
+      ]
+    },
+    "environment": {
+      "toolset": "environments",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "move_configs"
+      ],
+      "identifierFields": [
+        "environment_id"
+      ],
+      "listFilterFields": [
+        "env_type",
+        "order",
+        "search_term",
+        "sort"
+      ]
+    },
+    "eval_analytics": {
+      "toolset": "ai-evals",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "eval_annotation": {
+      "toolset": "ai-evals",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "histogram"
+      ],
+      "identifierFields": [
+        "annotation_id"
+      ],
+      "listFilterFields": [
+        "annotator_type",
+        "label",
+        "trace_id"
+      ]
+    },
+    "eval_dataset": {
+      "toolset": "ai-evals",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "generate",
+        "get_by_identifier"
+      ],
+      "identifierFields": [
+        "dataset_id"
+      ],
+      "listFilterFields": [
+        "search",
+        "target_id"
+      ]
+    },
+    "eval_dataset_item": {
+      "toolset": "ai-evals",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "bulk_delete",
+        "bulk_upsert"
+      ],
+      "identifierFields": [
+        "dataset_id",
+        "item_id"
+      ],
+      "listFilterFields": [
+        "dataset_id"
+      ]
+    },
+    "eval_git_registration": {
+      "toolset": "ai-evals",
+      "scope": "project",
+      "operations": [],
+      "executeActions": [
+        "register"
+      ],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "eval_git_settings": {
+      "toolset": "ai-evals",
+      "scope": "project",
+      "operations": [
+        "get",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "eval_metric": {
+      "toolset": "ai-evals",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "suggestions"
+      ],
+      "identifierFields": [
+        "metric_id"
+      ],
+      "listFilterFields": [
+        "search",
+        "target_id",
+        "type"
+      ]
+    },
+    "eval_metric_set": {
+      "toolset": "ai-evals",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "calibrate",
+        "replace_metrics"
+      ],
+      "identifierFields": [
+        "set_id"
+      ],
+      "listFilterFields": [
+        "search",
+        "target_id"
+      ]
+    },
+    "eval_metric_set_entry": {
+      "toolset": "ai-evals",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "set_id",
+        "metric_id"
+      ],
+      "listFilterFields": [
+        "set_id"
+      ]
+    },
+    "eval_prompt": {
+      "toolset": "ai-evals",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "delete_tag",
+        "get_by_identifier",
+        "get_version",
+        "list_tags",
+        "list_versions",
+        "replace_version_labels",
+        "restore_version",
+        "set_tag"
+      ],
+      "identifierFields": [
+        "prompt_id"
+      ],
+      "listFilterFields": [
+        "category",
+        "labels",
+        "library",
+        "order",
+        "search",
+        "sort"
+      ]
+    },
+    "eval_run": {
+      "toolset": "ai-evals",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "compare",
+        "recommendations",
+        "rescore"
+      ],
+      "identifierFields": [
+        "run_id"
+      ],
+      "listFilterFields": [
+        "target_id"
+      ]
+    },
+    "eval_run_by_eval": {
+      "toolset": "ai-evals",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "eval_id"
+      ],
+      "listFilterFields": [
+        "eval_id"
+      ]
+    },
+    "eval_run_item": {
+      "toolset": "ai-evals",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "run_id"
+      ],
+      "listFilterFields": [
+        "run_id"
+      ]
+    },
+    "eval_suite": {
+      "toolset": "ai-evals",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "export_yaml",
+        "import_yaml",
+        "replace_evaluations",
+        "run"
+      ],
+      "identifierFields": [
+        "suite_id"
+      ],
+      "listFilterFields": []
+    },
+    "eval_suite_evaluation": {
+      "toolset": "ai-evals",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "suite_id",
+        "evaluation_id"
+      ],
+      "listFilterFields": [
+        "suite_id"
+      ]
+    },
+    "eval_suite_run": {
+      "toolset": "ai-evals",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "suite_run_id"
+      ],
+      "listFilterFields": [
+        "suite_id"
+      ]
+    },
+    "eval_target": {
+      "toolset": "ai-evals",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "export_yaml",
+        "list_outputs",
+        "overview",
+        "test",
+        "upload_outputs"
+      ],
+      "identifierFields": [
+        "target_id"
+      ],
+      "listFilterFields": [
+        "search",
+        "type"
+      ]
+    },
+    "evaluation": {
+      "toolset": "ai-evals",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "clone",
+        "export_yaml",
+        "import_yaml",
+        "item_history",
+        "run"
+      ],
+      "identifierFields": [
+        "eval_id"
+      ],
+      "listFilterFields": [
+        "metric_set_id",
+        "search",
+        "status",
+        "target_id"
+      ]
+    },
+    "execution": {
+      "toolset": "pipelines",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "interrupt"
+      ],
+      "identifierFields": [
+        "execution_id"
+      ],
+      "listFilterFields": [
+        "branch",
+        "module",
+        "my_deployments",
+        "pipeline_id",
+        "search_term",
+        "status"
+      ]
+    },
+    "execution_inputs": {
+      "toolset": "pipelines",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "execution_id"
+      ],
+      "listFilterFields": []
+    },
+    "execution_log": {
+      "toolset": "logs",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "prefix"
+      ],
+      "listFilterFields": []
+    },
+    "file_content": {
+      "toolset": "repositories",
+      "scope": "account",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "blame"
+      ],
+      "identifierFields": [
+        "repo_id",
+        "path"
+      ],
+      "listFilterFields": [
+        "git_ref",
+        "include_directories"
+      ]
+    },
+    "file_metadata": {
+      "toolset": "registries-v3",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "file_id"
+      ],
+      "listFilterFields": []
+    },
+    "file_store": {
+      "toolset": "file_store",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "list_children"
+      ],
+      "identifierFields": [
+        "file_store_id"
+      ],
+      "listFilterFields": [
+        "identifiers"
+      ]
+    },
+    "firewall_exception": {
+      "toolset": "registries-firewall",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "approve",
+        "reject"
+      ],
+      "identifierFields": [
+        "exception_id"
+      ],
+      "listFilterFields": [
+        "exception_id",
+        "org_id",
+        "package_name",
+        "package_types",
+        "project_id",
+        "registry_ids",
+        "search_term",
+        "sort",
+        "status",
+        "version"
+      ]
+    },
+    "firewall_exception_version": {
+      "toolset": "registries-firewall",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": [
+        "package_name",
+        "registry_id"
+      ]
+    },
+    "fme_environment": {
+      "toolset": "feature-flags",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "workspace_id",
+        "environment_id"
+      ],
+      "listFilterFields": [
+        "limit",
+        "offset",
+        "workspace_id"
+      ]
+    },
+    "fme_event_type": {
+      "toolset": "feature-flags",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "event_type_id"
+      ],
+      "listFilterFields": [
+        "limit",
+        "name",
+        "offset",
+        "traffic_type"
+      ]
+    },
+    "fme_experiment": {
+      "toolset": "feature-flags",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "experiment_id"
+      ],
+      "listFilterFields": [
+        "environment_id",
+        "limit",
+        "match_type",
+        "name",
+        "offset",
+        "parent_name",
+        "parent_type",
+        "status",
+        "tags"
+      ]
+    },
+    "fme_experiment_alerting": {
+      "toolset": "feature-flags",
+      "scope": "project",
+      "operations": [
+        "get",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "experiment_id"
+      ],
+      "listFilterFields": []
+    },
+    "fme_experiment_result": {
+      "toolset": "feature-flags",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [
+        "summary"
+      ],
+      "identifierFields": [
+        "experiment_id"
+      ],
+      "listFilterFields": [
+        "comparisons",
+        "experiment_id",
+        "metric_ids"
+      ]
+    },
+    "fme_experiment_settings": {
+      "toolset": "feature-flags",
+      "scope": "project",
+      "operations": [
+        "delete",
+        "get",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "experiment_id"
+      ],
+      "listFilterFields": []
+    },
+    "fme_feature_flag": {
+      "toolset": "feature-flags",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "archive",
+        "kill",
+        "reallocate",
+        "restore",
+        "unarchive"
+      ],
+      "identifierFields": [
+        "workspace_id",
+        "feature_flag_name"
+      ],
+      "listFilterFields": [
+        "name",
+        "offset",
+        "rollout_status_id",
+        "tags",
+        "workspace_id"
+      ]
+    },
+    "fme_feature_flag_definition": {
+      "toolset": "feature-flags",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "kill",
+        "reallocate",
+        "restore"
+      ],
+      "identifierFields": [
+        "workspace_id",
+        "environment_id",
+        "feature_flag_name"
+      ],
+      "listFilterFields": [
+        "feature_flag_name",
+        "limit",
+        "offset"
+      ]
+    },
+    "fme_identity": {
+      "toolset": "feature-flags",
+      "scope": "account",
+      "operations": [
+        "create",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "traffic_type_id",
+        "environment_id",
+        "key"
+      ],
+      "listFilterFields": []
+    },
+    "fme_metric": {
+      "toolset": "feature-flags",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "metric_id"
+      ],
+      "listFilterFields": [
+        "event_type_ids",
+        "ids",
+        "limit",
+        "name",
+        "offset",
+        "sort_order",
+        "tags",
+        "traffic_type_id"
+      ]
+    },
+    "fme_rollout_status": {
+      "toolset": "feature-flags",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "workspace_id"
+      ],
+      "listFilterFields": [
+        "limit",
+        "offset",
+        "workspace_id"
+      ]
+    },
+    "fme_rule_based_segment": {
+      "toolset": "feature-flags",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "workspace_id",
+        "segment_name"
+      ],
+      "listFilterFields": [
+        "workspace_id"
+      ]
+    },
+    "fme_rule_based_segment_definition": {
+      "toolset": "feature-flags",
+      "scope": "account",
+      "operations": [
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "change_request",
+        "disable",
+        "enable"
+      ],
+      "identifierFields": [
+        "workspace_id",
+        "environment_id",
+        "segment_name"
+      ],
+      "listFilterFields": [
+        "environment_id",
+        "workspace_id"
+      ]
+    },
+    "fme_segment": {
+      "toolset": "feature-flags",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "segment_name"
+      ],
+      "listFilterFields": [
+        "limit",
+        "offset",
+        "segment_type",
+        "status"
+      ]
+    },
+    "fme_segment_definition": {
+      "toolset": "feature-flags",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "add_keys",
+        "list_keys",
+        "remove_keys"
+      ],
+      "identifierFields": [
+        "segment_name",
+        "environment_id"
+      ],
+      "listFilterFields": [
+        "environment_id",
+        "limit",
+        "offset",
+        "status"
+      ]
+    },
+    "fme_segment_keys": {
+      "toolset": "feature-flags",
+      "scope": "account",
+      "operations": [
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "environment_id",
+        "segment_name"
+      ],
+      "listFilterFields": [
+        "environment_id",
+        "offset",
+        "org_id",
+        "project_id",
+        "segment_name"
+      ]
+    },
+    "fme_standard_segment": {
+      "toolset": "feature-flags",
+      "scope": "account",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "workspace_id",
+        "segment_name"
+      ],
+      "listFilterFields": [
+        "workspace_id"
+      ]
+    },
+    "fme_traffic_type": {
+      "toolset": "feature-flags",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "workspace_id"
+      ],
+      "listFilterFields": [
+        "limit",
+        "offset",
+        "workspace_id"
+      ]
+    },
+    "fme_workspace": {
+      "toolset": "feature-flags",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "workspace_id"
+      ],
+      "listFilterFields": [
+        "offset"
+      ]
+    },
+    "freeze_window": {
+      "toolset": "freeze",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "toggle_status"
+      ],
+      "identifierFields": [
+        "freeze_id"
+      ],
+      "listFilterFields": [
+        "end_time",
+        "freeze_status",
+        "search_term",
+        "start_time"
+      ]
+    },
+    "gitops_agent": {
+      "toolset": "gitops",
+      "scope": "project",
+      "operations": [
+        "delete",
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "agent_id"
+      ],
+      "listFilterFields": [
+        "search_term",
+        "type"
+      ]
+    },
+    "gitops_agent_metrics": {
+      "toolset": "gitops",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "agent_id"
+      ],
+      "listFilterFields": [
+        "agent_id",
+        "end_time",
+        "source",
+        "start_time"
+      ]
+    },
+    "gitops_app_event": {
+      "toolset": "gitops",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "agent_id",
+        "app_name"
+      ],
+      "listFilterFields": [
+        "agent_id",
+        "app_name"
+      ]
+    },
+    "gitops_app_project_mapping": {
+      "toolset": "gitops",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "import"
+      ],
+      "identifierFields": [
+        "agent_id",
+        "argoproject"
+      ],
+      "listFilterFields": [
+        "agent_id"
+      ]
+    },
+    "gitops_app_resource_tree": {
+      "toolset": "gitops",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "agent_id",
+        "app_name"
+      ],
+      "listFilterFields": []
+    },
+    "gitops_application": {
+      "toolset": "gitops",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "bulk_sync",
+        "cancel_operation",
+        "refresh",
+        "run_resource_action",
+        "sync"
+      ],
+      "identifierFields": [
+        "agent_id",
+        "app_name"
+      ],
+      "listFilterFields": [
+        "search_term"
+      ]
+    },
+    "gitops_applicationset": {
+      "toolset": "gitops",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "agent_id",
+        "appset_id"
+      ],
+      "listFilterFields": [
+        "agent_id",
+        "search_term"
+      ]
+    },
+    "gitops_argo_project": {
+      "toolset": "gitops",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "agent_id"
+      ],
+      "listFilterFields": [
+        "agent_id"
+      ]
+    },
+    "gitops_autocreate_log": {
+      "toolset": "gitops",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "agent_id"
+      ],
+      "listFilterFields": [
+        "agent_id",
+        "import_request_id",
+        "since_time",
+        "skip"
+      ]
+    },
+    "gitops_cluster": {
+      "toolset": "gitops",
+      "scope": "project",
+      "operations": [
+        "delete",
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "agent_id",
+        "cluster_id"
+      ],
+      "listFilterFields": [
+        "search_term"
+      ]
+    },
+    "gitops_cluster_link": {
+      "toolset": "gitops",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "cluster_id"
+      ],
+      "listFilterFields": [
+        "environment_id",
+        "scope",
+        "search_term"
+      ]
+    },
+    "gitops_dashboard": {
+      "toolset": "gitops",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "gitops_managed_resource": {
+      "toolset": "gitops",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "agent_id",
+        "app_name"
+      ],
+      "listFilterFields": [
+        "agent_id",
+        "app_name"
+      ]
+    },
+    "gitops_pod_log": {
+      "toolset": "gitops",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "agent_id",
+        "app_name"
+      ],
+      "listFilterFields": []
+    },
+    "gitops_repo_credential": {
+      "toolset": "gitops",
+      "scope": "project",
+      "operations": [
+        "delete",
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "agent_id",
+        "credential_id"
+      ],
+      "listFilterFields": [
+        "agent_id",
+        "search_term"
+      ]
+    },
+    "gitops_repository": {
+      "toolset": "gitops",
+      "scope": "project",
+      "operations": [
+        "delete",
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "agent_id",
+        "repo_id"
+      ],
+      "listFilterFields": [
+        "repo_creds_id",
+        "search_term"
+      ]
+    },
+    "gitops_resource_action": {
+      "toolset": "gitops",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "agent_id",
+        "app_name"
+      ],
+      "listFilterFields": [
+        "group",
+        "kind",
+        "namespace",
+        "resource_name",
+        "version"
+      ]
+    },
+    "global_freeze": {
+      "toolset": "freeze",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [
+        "manage"
+      ],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "hql_query": {
+      "toolset": "knowledge-graph",
+      "scope": "account",
+      "operations": [],
+      "executeActions": [
+        "run",
+        "validate"
+      ],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "iacm_activity_resource_change": {
+      "toolset": "iacm",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "activity_id",
+        "workspace_id"
+      ],
+      "listFilterFields": [
+        "activity_id",
+        "workspace_id"
+      ]
+    },
+    "iacm_module": {
+      "toolset": "iacm",
+      "scope": "account",
+      "operations": [
+        "create",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "id"
+      ],
+      "listFilterFields": [
+        "provider",
+        "tag",
+        "version"
+      ]
+    },
+    "iacm_provider": {
+      "toolset": "iacm",
+      "scope": "account",
+      "operations": [
+        "create",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "id"
+      ],
+      "listFilterFields": [
+        "page",
+        "search_term",
+        "size",
+        "sort"
+      ]
+    },
+    "iacm_resource": {
+      "toolset": "iacm",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "workspace_id"
+      ],
+      "listFilterFields": [
+        "page",
+        "size",
+        "workspace_id"
+      ]
+    },
+    "iacm_variable_set": {
+      "toolset": "iacm",
+      "scope": "project",
+      "operations": [
+        "create",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "variable_set_id"
+      ],
+      "listFilterFields": []
+    },
+    "iacm_workspace": {
+      "toolset": "iacm",
+      "scope": "project",
+      "operations": [
+        "create",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "workspace_id"
+      ],
+      "listFilterFields": [
+        "page",
+        "size",
+        "status"
+      ]
+    },
+    "iacm_workspace_costs": {
+      "toolset": "iacm",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "workspace_id"
+      ],
+      "listFilterFields": [
+        "workspace_id"
+      ]
+    },
+    "idp_entity": {
+      "toolset": "idp",
+      "scope": "account",
+      "operations": [
+        "create",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "kind",
+        "entity_id"
+      ],
+      "listFilterFields": [
+        "favorites",
+        "kind",
+        "lifecycle",
+        "owned_by_me",
+        "owner",
+        "scope_level",
+        "search_term",
+        "sort",
+        "tags",
+        "type"
+      ]
+    },
+    "idp_score": {
+      "toolset": "idp",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "entity_identifier"
+      ],
+      "listFilterFields": [
+        "entity_identifier"
+      ]
+    },
+    "idp_score_summary": {
+      "toolset": "idp",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "entity_identifier"
+      ],
+      "listFilterFields": []
+    },
+    "idp_tech_doc": {
+      "toolset": "idp",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": [
+        "query"
+      ]
+    },
+    "idp_workflow": {
+      "toolset": "idp",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [
+        "execute"
+      ],
+      "identifierFields": [
+        "workflow_id"
+      ],
+      "listFilterFields": [
+        "favorites",
+        "lifecycle",
+        "owned_by_me",
+        "owner",
+        "scope_level",
+        "search_term",
+        "sort",
+        "tags"
+      ]
+    },
+    "incident": {
+      "toolset": "incidents",
+      "scope": "project",
+      "operations": [
+        "create",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "add_root_cause_theory",
+        "close",
+        "confirm_root_cause_theory",
+        "remove_root_cause_theory",
+        "rule_out_root_cause_theory",
+        "undo_root_cause_theory_status",
+        "update_root_cause_theory"
+      ],
+      "identifierFields": [
+        "incident_id"
+      ],
+      "listFilterFields": [
+        "commander",
+        "environment",
+        "impacted_service",
+        "reported_after",
+        "reported_before",
+        "severity",
+        "sort_direction",
+        "sort_field",
+        "status",
+        "text"
+      ]
+    },
+    "infrastructure": {
+      "toolset": "infrastructure",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "move_configs"
+      ],
+      "identifierFields": [
+        "infrastructure_id"
+      ],
+      "listFilterFields": [
+        "deployment_type",
+        "environment_id",
+        "order",
+        "search_term",
+        "sort"
+      ]
+    },
+    "input_set": {
+      "toolset": "pipelines",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "pipeline_id",
+        "input_set_id"
+      ],
+      "listFilterFields": [
+        "pipeline_id"
+      ]
+    },
+    "kg_grammar": {
+      "toolset": "knowledge-graph",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "kg_queryable_type_summary": {
+      "toolset": "knowledge-graph",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": [
+        "annotations",
+        "kinds"
+      ]
+    },
+    "kg_related_type": {
+      "toolset": "semantic-layer",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "type_id"
+      ],
+      "listFilterFields": []
+    },
+    "kg_type": {
+      "toolset": "semantic-layer",
+      "scope": "account",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "type_id"
+      ],
+      "listFilterFields": [
+        "object_kind"
+      ]
+    },
+    "lifecycle_execution": {
+      "toolset": "registries-lifecycle",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "items"
+      ],
+      "identifierFields": [
+        "execution_id"
+      ],
+      "listFilterFields": [
+        "package_types",
+        "registry_ids",
+        "scope",
+        "search_term",
+        "status"
+      ]
+    },
+    "lifecycle_rule": {
+      "toolset": "registries-lifecycle",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "dry_run",
+        "stats"
+      ],
+      "identifierFields": [
+        "rule_id"
+      ],
+      "listFilterFields": [
+        "action",
+        "package_types",
+        "registry_ids",
+        "scope",
+        "search_term",
+        "sort"
+      ]
+    },
+    "llm_model": {
+      "toolset": "connectors",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": [
+        "authentication",
+        "provider",
+        "region",
+        "url"
+      ]
+    },
+    "member": {
+      "toolset": "autonomous_work",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "member_id"
+      ],
+      "listFilterFields": []
+    },
+    "member_template": {
+      "toolset": "autonomous_work",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "member_template_id"
+      ],
+      "listFilterFields": []
+    },
+    "metadata_key": {
+      "toolset": "registries-v3",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": [
+        "search_term"
+      ]
+    },
+    "metadata_value": {
+      "toolset": "registries-v3",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": [
+        "key",
+        "search_term"
+      ]
+    },
+    "observability_eval": {
+      "toolset": "observability-evaluations",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "eval_id"
+      ],
+      "listFilterFields": []
+    },
+    "online_eval": {
+      "toolset": "ai-evals",
+      "scope": "project",
+      "operations": [],
+      "executeActions": [
+        "evaluate"
+      ],
+      "identifierFields": [
+        "trace_id"
+      ],
+      "listFilterFields": []
+    },
+    "organization": {
+      "toolset": "platform",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "org_id"
+      ],
+      "listFilterFields": [
+        "identifiers",
+        "page_token",
+        "search_term",
+        "sort_orders"
+      ]
+    },
+    "package": {
+      "toolset": "registries-v3",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "package_id"
+      ],
+      "listFilterFields": [
+        "deleted",
+        "include_meta",
+        "metadata",
+        "package_kind",
+        "package_types",
+        "registry_ids",
+        "search_term",
+        "sort"
+      ]
+    },
+    "package_file": {
+      "toolset": "registries-v3",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "file_id"
+      ],
+      "listFilterFields": [
+        "package_id",
+        "registry_id",
+        "search_term",
+        "sort",
+        "version_id"
+      ]
+    },
+    "package_metadata": {
+      "toolset": "registries-v3",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "package_id"
+      ],
+      "listFilterFields": []
+    },
+    "package_version": {
+      "toolset": "registries-v3",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "version_id"
+      ],
+      "listFilterFields": [
+        "deleted",
+        "include_meta",
+        "metadata",
+        "package_ids",
+        "package_types",
+        "registry_ids",
+        "search_term",
+        "sort",
+        "uploaded_by"
+      ]
+    },
+    "permission": {
+      "toolset": "access_control",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "pipeline": {
+      "toolset": "pipelines",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "import",
+        "retry",
+        "run"
+      ],
+      "identifierFields": [
+        "pipeline_id"
+      ],
+      "listFilterFields": [
+        "filter_type",
+        "module",
+        "search_term"
+      ]
+    },
+    "pipeline_dynamic_execution": {
+      "toolset": "pipelines",
+      "scope": "project",
+      "operations": [],
+      "executeActions": [
+        "run"
+      ],
+      "identifierFields": [
+        "pipeline_id"
+      ],
+      "listFilterFields": []
+    },
+    "pipeline_resolved_yaml": {
+      "toolset": "pipelines",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "pipeline_id"
+      ],
+      "listFilterFields": []
+    },
+    "pipeline_security_issue": {
+      "toolset": "sto",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "issue_id"
+      ],
+      "listFilterFields": [
+        "epss",
+        "epss_percentile",
+        "execution_id",
+        "exploitability",
+        "include_exempted",
+        "issue_types",
+        "origin_statuses",
+        "origins",
+        "page_existing",
+        "page_new",
+        "page_size_existing",
+        "page_size_new",
+        "product_names",
+        "reachability",
+        "search",
+        "severity_codes",
+        "severity_overridden",
+        "stages",
+        "status",
+        "steps",
+        "target_ids",
+        "target_types"
+      ]
+    },
+    "pipeline_security_step": {
+      "toolset": "sto",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": [
+        "execution_id"
+      ]
+    },
+    "pipeline_summary": {
+      "toolset": "pipelines",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "pipeline_id"
+      ],
+      "listFilterFields": []
+    },
+    "pipeline_v1": {
+      "toolset": "pipelines",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "run"
+      ],
+      "identifierFields": [
+        "pipeline_id"
+      ],
+      "listFilterFields": []
+    },
+    "policy": {
+      "toolset": "governance",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "policy_id"
+      ],
+      "listFilterFields": [
+        "exclude_rego",
+        "identifier_filter",
+        "include_policy_set_count",
+        "search_term",
+        "sort",
+        "type"
+      ]
+    },
+    "policy_evaluation": {
+      "toolset": "governance",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "evaluation_id"
+      ],
+      "listFilterFields": [
+        "action",
+        "created_date_from",
+        "created_date_to",
+        "entity",
+        "execution_id",
+        "include_child_scopes",
+        "status",
+        "type"
+      ]
+    },
+    "policy_set": {
+      "toolset": "governance",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "policy_set_id"
+      ],
+      "listFilterFields": [
+        "action",
+        "identifier_filter",
+        "search_term",
+        "sort",
+        "type"
+      ]
+    },
+    "pr_activity": {
+      "toolset": "pull-requests",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "repo_id",
+        "pr_number"
+      ],
+      "listFilterFields": [
+        "after",
+        "before",
+        "kind",
+        "type"
+      ]
+    },
+    "pr_check": {
+      "toolset": "pull-requests",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "repo_id",
+        "pr_number"
+      ],
+      "listFilterFields": []
+    },
+    "pr_comment": {
+      "toolset": "pull-requests",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "update"
+      ],
+      "executeActions": [
+        "resolve",
+        "unresolve"
+      ],
+      "identifierFields": [
+        "repo_id",
+        "pr_number",
+        "comment_id"
+      ],
+      "listFilterFields": []
+    },
+    "pr_reviewer": {
+      "toolset": "pull-requests",
+      "scope": "account",
+      "operations": [
+        "create",
+        "list"
+      ],
+      "executeActions": [
+        "submit_review"
+      ],
+      "identifierFields": [
+        "repo_id",
+        "pr_number"
+      ],
+      "listFilterFields": []
+    },
+    "project": {
+      "toolset": "platform",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "project_id"
+      ],
+      "listFilterFields": [
+        "has_module",
+        "identifiers",
+        "module_type",
+        "only_favorites",
+        "page_token",
+        "search_term",
+        "sort_orders"
+      ]
+    },
+    "pull_request": {
+      "toolset": "pull-requests",
+      "scope": "account",
+      "operations": [
+        "create",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [
+        "close",
+        "merge"
+      ],
+      "identifierFields": [
+        "repo_id",
+        "pr_number"
+      ],
+      "listFilterFields": [
+        "query",
+        "source_branch",
+        "state"
+      ]
+    },
+    "quarantine": {
+      "toolset": "registries",
+      "scope": "project",
+      "operations": [
+        "delete",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "registry_id",
+        "artifact"
+      ],
+      "listFilterFields": []
+    },
+    "registry": {
+      "toolset": "registries",
+      "scope": "project",
+      "operations": [
+        "create",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "registry_id"
+      ],
+      "listFilterFields": [
+        "package_type",
+        "scope",
+        "search_term",
+        "sort_field",
+        "sort_order",
+        "type"
+      ]
+    },
+    "registry_metadata": {
+      "toolset": "registries-v3",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "registry_id"
+      ],
+      "listFilterFields": []
+    },
+    "release": {
+      "toolset": "release-management",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "release_id"
+      ],
+      "listFilterFields": [
+        "days_back",
+        "end_ts",
+        "search_term",
+        "start_ts",
+        "status"
+      ]
+    },
+    "release_activity": {
+      "toolset": "release-management",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "activity_id"
+      ],
+      "listFilterFields": [
+        "search_term",
+        "sort"
+      ]
+    },
+    "release_execution_activity": {
+      "toolset": "release-management",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "release_id"
+      ],
+      "listFilterFields": [
+        "activity_type",
+        "end_ts",
+        "phase_identifier",
+        "release_id",
+        "sort_direction",
+        "sort_field",
+        "start_ts",
+        "status"
+      ]
+    },
+    "release_execution_activity_input": {
+      "toolset": "release-management",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "activity_execution_id"
+      ],
+      "listFilterFields": []
+    },
+    "release_execution_activity_output": {
+      "toolset": "release-management",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "release_id"
+      ],
+      "listFilterFields": []
+    },
+    "release_execution_phase": {
+      "toolset": "release-management",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": [
+        "release_id",
+        "status"
+      ]
+    },
+    "release_execution_phase_input": {
+      "toolset": "release-management",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "release_id"
+      ],
+      "listFilterFields": []
+    },
+    "release_execution_phase_output": {
+      "toolset": "release-management",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "release_id"
+      ],
+      "listFilterFields": []
+    },
+    "release_execution_task": {
+      "toolset": "release-management",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "release_id"
+      ],
+      "listFilterFields": [
+        "cursor",
+        "limit",
+        "release_id",
+        "status"
+      ]
+    },
+    "release_input": {
+      "toolset": "release-management",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "release_id"
+      ],
+      "listFilterFields": []
+    },
+    "release_process": {
+      "toolset": "release-management",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "process_id"
+      ],
+      "listFilterFields": [
+        "search_term",
+        "sort"
+      ]
+    },
+    "remediation_diff": {
+      "toolset": "sto",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": [
+        "exclude_repo_patterns",
+        "exclude_unreachable",
+        "execution_id",
+        "issue_types",
+        "limit",
+        "only_true_positive_issue_types",
+        "scan_id",
+        "severity_codes",
+        "validation_execution_id"
+      ]
+    },
+    "repo_rule": {
+      "toolset": "repositories",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "repo_id",
+        "rule_id"
+      ],
+      "listFilterFields": [
+        "inherited",
+        "order",
+        "query",
+        "sort",
+        "type"
+      ]
+    },
+    "repository": {
+      "toolset": "repositories",
+      "scope": "account",
+      "operations": [
+        "create",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "repo_id"
+      ],
+      "listFilterFields": [
+        "query",
+        "sort"
+      ]
+    },
+    "resource_group": {
+      "toolset": "access_control",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "resource_group_id"
+      ],
+      "listFilterFields": [
+        "search_term"
+      ]
+    },
+    "risk_evaluator": {
+      "toolset": "autonomous_work",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "risk_evaluator_id"
+      ],
+      "listFilterFields": []
+    },
+    "role": {
+      "toolset": "access_control",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "role_id"
+      ],
+      "listFilterFields": [
+        "search_term"
+      ]
+    },
+    "role_assignment": {
+      "toolset": "access_control",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "role_assignment_id"
+      ],
+      "listFilterFields": [
+        "principal_type",
+        "resource_group_identifier",
+        "role_identifier"
+      ]
+    },
+    "runbook": {
+      "toolset": "runbooks",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "run"
+      ],
+      "identifierFields": [
+        "runbook_id"
+      ],
+      "listFilterFields": [
+        "activity_id",
+        "search_term"
+      ]
+    },
+    "runbook_execution": {
+      "toolset": "runbooks",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "runbook_id",
+        "runbook_execution_id"
+      ],
+      "listFilterFields": [
+        "cursor",
+        "runbook_id",
+        "started_after",
+        "started_before"
+      ]
+    },
+    "runtime_input_template": {
+      "toolset": "pipelines",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "pipeline_id"
+      ],
+      "listFilterFields": []
+    },
+    "runtime_input_template_v1": {
+      "toolset": "pipelines",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "pipeline_id"
+      ],
+      "listFilterFields": []
+    },
+    "scanned_risk": {
+      "toolset": "chaos",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "occurrences",
+        "summary_by_service"
+      ],
+      "identifierFields": [
+        "identity"
+      ],
+      "listFilterFields": [
+        "agent_identity",
+        "end_time",
+        "environment_identity",
+        "include_all_scope",
+        "risk_rule_id",
+        "search",
+        "service_identity",
+        "severity",
+        "sort_ascending",
+        "sort_field",
+        "start_time",
+        "tags",
+        "validation_type"
+      ]
+    },
+    "scorecard": {
+      "toolset": "idp",
+      "scope": "account",
+      "operations": [
+        "create",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "scorecard_id"
+      ],
+      "listFilterFields": []
+    },
+    "scorecard_check": {
+      "toolset": "idp",
+      "scope": "account",
+      "operations": [
+        "create",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "check_id"
+      ],
+      "listFilterFields": [
+        "is_custom",
+        "search_term",
+        "sort_order",
+        "sort_type"
+      ]
+    },
+    "scorecard_check_stats": {
+      "toolset": "idp",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "check_id"
+      ],
+      "listFilterFields": []
+    },
+    "scorecard_stats": {
+      "toolset": "idp",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "scorecard_id"
+      ],
+      "listFilterFields": []
+    },
+    "scs_artifact_component": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "artifact_id"
+      ],
+      "listFilterFields": [
+        "artifact_id",
+        "dependency_type",
+        "oss_risk_filter",
+        "search_term"
+      ]
+    },
+    "scs_artifact_remediation": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "artifact_id"
+      ],
+      "listFilterFields": []
+    },
+    "scs_artifact_source": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "source_id"
+      ],
+      "listFilterFields": [
+        "artifact_type",
+        "search_term"
+      ]
+    },
+    "scs_auto_pr_config": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [
+        "get",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "scs_bom_violation": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "enforcement_id"
+      ],
+      "listFilterFields": [
+        "enforcement_id",
+        "search_term"
+      ]
+    },
+    "scs_chain_of_custody": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "artifact_id"
+      ],
+      "listFilterFields": []
+    },
+    "scs_compliance_result": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "artifact_id"
+      ],
+      "listFilterFields": [
+        "artifact_id",
+        "standards",
+        "status"
+      ]
+    },
+    "scs_component_dependencies": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "artifact_id"
+      ],
+      "listFilterFields": []
+    },
+    "scs_component_drift": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "drift_id"
+      ],
+      "listFilterFields": [
+        "drift_id",
+        "search_term",
+        "status"
+      ]
+    },
+    "scs_component_enrichment": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "artifact_id"
+      ],
+      "listFilterFields": []
+    },
+    "scs_component_remediation": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "artifact_id"
+      ],
+      "listFilterFields": []
+    },
+    "scs_component_search": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": [
+        "search_term"
+      ]
+    },
+    "scs_component_vulnerability": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "artifact_id"
+      ],
+      "listFilterFields": [
+        "artifact_id",
+        "purl"
+      ]
+    },
+    "scs_oss_risk_summary": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "scs_project_security_overview": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "scs_remediation_pr": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [
+        "create",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "artifact_id"
+      ],
+      "listFilterFields": [
+        "artifact_id"
+      ]
+    },
+    "scs_sbom": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "orchestration_id"
+      ],
+      "listFilterFields": []
+    },
+    "scs_sbom_drift": {
+      "toolset": "scs",
+      "scope": "project",
+      "operations": [],
+      "executeActions": [
+        "calculate"
+      ],
+      "identifierFields": [
+        "orchestration_id"
+      ],
+      "listFilterFields": []
+    },
+    "secret": {
+      "toolset": "secrets",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "secret_id"
+      ],
+      "listFilterFields": [
+        "description",
+        "include_all_secrets_accessible_at_scope",
+        "search_term",
+        "secret_identifier",
+        "secret_manager_identifiers",
+        "secret_name",
+        "tags",
+        "type"
+      ]
+    },
+    "security_exemption": {
+      "toolset": "sto",
+      "scope": "project",
+      "operations": [
+        "create",
+        "list"
+      ],
+      "executeActions": [
+        "approve",
+        "reject"
+      ],
+      "identifierFields": [
+        "exemption_id"
+      ],
+      "listFilterFields": [
+        "page",
+        "search",
+        "size",
+        "status"
+      ]
+    },
+    "security_exemption_bulk": {
+      "toolset": "sto",
+      "scope": "project",
+      "operations": [
+        "create"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "security_issue": {
+      "toolset": "sto",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "issue_id"
+      ],
+      "listFilterFields": [
+        "exemption_statuses",
+        "issue_types",
+        "pipeline_ids",
+        "scan_tools",
+        "search",
+        "severity_codes",
+        "target_ids",
+        "target_types"
+      ]
+    },
+    "security_issue_filter": {
+      "toolset": "sto",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "sei_ai_adoption": {
+      "toolset": "sei",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": [
+        "aspect",
+        "date_end",
+        "date_start",
+        "granularity",
+        "integration_type",
+        "team_ref_id"
+      ]
+    },
+    "sei_ai_impact": {
+      "toolset": "sei",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "sei_ai_raw_metric": {
+      "toolset": "sei",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": [
+        "date_end",
+        "date_start",
+        "integration_type",
+        "team_ref_id"
+      ]
+    },
+    "sei_ai_usage": {
+      "toolset": "sei",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": [
+        "aspect",
+        "date_end",
+        "date_start",
+        "granularity",
+        "integration_type",
+        "metric_type",
+        "team_ref_id"
+      ]
+    },
+    "sei_business_alignment": {
+      "toolset": "sei",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "profile_id"
+      ],
+      "listFilterFields": [
+        "aspect",
+        "date_end",
+        "date_start",
+        "profile_id",
+        "team_ref_id"
+      ]
+    },
+    "sei_dora_metric": {
+      "toolset": "sei",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "sei_metric": {
+      "toolset": "sei",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "sei_org_tree": {
+      "toolset": "sei",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "org_tree_id"
+      ],
+      "listFilterFields": []
+    },
+    "sei_org_tree_detail": {
+      "toolset": "sei",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "org_tree_id"
+      ],
+      "listFilterFields": [
+        "aspect"
+      ]
+    },
+    "sei_productivity_metric": {
+      "toolset": "sei",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "sei_team": {
+      "toolset": "sei",
+      "scope": "account",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "team_ref_id"
+      ],
+      "listFilterFields": []
+    },
+    "sei_team_detail": {
+      "toolset": "sei",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "team_ref_id"
+      ],
+      "listFilterFields": [
+        "aspect",
+        "integration_type"
+      ]
+    },
+    "service": {
+      "toolset": "services",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "service_id"
+      ],
+      "listFilterFields": [
+        "deployment_type",
+        "order",
+        "search_term",
+        "sort"
+      ]
+    },
+    "service_account": {
+      "toolset": "access_control",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "service_account_id"
+      ],
+      "listFilterFields": [
+        "filter_type",
+        "search_term"
+      ]
+    },
+    "service_override": {
+      "toolset": "overrides",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "override_id"
+      ],
+      "listFilterFields": [
+        "environment_id",
+        "service_id",
+        "sort"
+      ]
+    },
+    "setting": {
+      "toolset": "settings",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": [
+        "category",
+        "group",
+        "include_parent_scopes"
+      ]
+    },
+    "software_component": {
+      "toolset": "autonomous_work",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "software_component_id"
+      ],
+      "listFilterFields": []
+    },
+    "space_rule": {
+      "toolset": "repositories",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "rule_id"
+      ],
+      "listFilterFields": [
+        "inherited",
+        "order",
+        "query",
+        "sort",
+        "type"
+      ]
+    },
+    "tag": {
+      "toolset": "repositories",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "repo_id",
+        "tag_name"
+      ],
+      "listFilterFields": [
+        "order",
+        "query",
+        "sort"
+      ]
+    },
+    "team": {
+      "toolset": "autonomous_work",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "team_id"
+      ],
+      "listFilterFields": []
+    },
+    "template": {
+      "toolset": "templates",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "template_id"
+      ],
+      "listFilterFields": [
+        "global",
+        "metadata_only",
+        "search_term",
+        "template_list_type",
+        "template_type"
+      ]
+    },
+    "template_v1": {
+      "toolset": "templates",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "template_id"
+      ],
+      "listFilterFields": [
+        "entity_type",
+        "global",
+        "order",
+        "search_term",
+        "sort",
+        "template_type",
+        "type"
+      ]
+    },
+    "trigger": {
+      "toolset": "pipelines",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "pipeline_id",
+        "trigger_id"
+      ],
+      "listFilterFields": [
+        "pipeline_id",
+        "search_term"
+      ]
+    },
+    "unified_search": {
+      "toolset": "unified-search",
+      "scope": "account",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [
+        "search"
+      ],
+      "identifierFields": [],
+      "listFilterFields": [
+        "search_term",
+        "sources"
+      ]
+    },
+    "unified_search_source": {
+      "toolset": "unified-search",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [],
+      "listFilterFields": []
+    },
+    "unit_metric": {
+      "toolset": "ccm",
+      "scope": "account",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "metric_identifier"
+      ],
+      "listFilterFields": [
+        "page",
+        "search_key",
+        "size"
+      ]
+    },
+    "user": {
+      "toolset": "access_control",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "invite"
+      ],
+      "identifierFields": [
+        "user_id"
+      ],
+      "listFilterFields": [
+        "resource_group_identifiers",
+        "role_identifiers",
+        "search_term"
+      ]
+    },
+    "user_group": {
+      "toolset": "access_control",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "user_group_id"
+      ],
+      "listFilterFields": [
+        "filter_type",
+        "search_term"
+      ]
+    },
+    "version_metadata": {
+      "toolset": "registries-v3",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "version_id"
+      ],
+      "listFilterFields": []
+    },
+    "vibe_app_lifecycle": {
+      "toolset": "vibe",
+      "scope": "account",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [
+        "events"
+      ],
+      "identifierFields": [
+        "app_id"
+      ],
+      "listFilterFields": []
+    },
+    "vibe_project": {
+      "toolset": "vibe",
+      "scope": "account",
+      "operations": [
+        "create"
+      ],
+      "executeActions": [
+        "deploy",
+        "prepare"
+      ],
+      "identifierFields": [
+        "app_id"
+      ],
+      "listFilterFields": []
+    },
+    "work_artifact": {
+      "toolset": "autonomous_work",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "work_item_id",
+        "artifact_id"
+      ],
+      "listFilterFields": [
+        "phase_id",
+        "type"
+      ]
+    },
+    "work_budget": {
+      "toolset": "autonomous_work",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "work_item_id"
+      ],
+      "listFilterFields": []
+    },
+    "work_class": {
+      "toolset": "autonomous_work",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "work_class_id"
+      ],
+      "listFilterFields": [
+        "team_id"
+      ]
+    },
+    "work_item": {
+      "toolset": "autonomous_work",
+      "scope": "project",
+      "operations": [
+        "get",
+        "list"
+      ],
+      "executeActions": [
+        "approve",
+        "resume"
+      ],
+      "identifierFields": [
+        "work_item_id"
+      ],
+      "listFilterFields": []
+    },
+    "work_phase": {
+      "toolset": "autonomous_work",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "work_item_id",
+        "phase_id"
+      ],
+      "listFilterFields": []
+    },
+    "work_phase_artifact": {
+      "toolset": "autonomous_work",
+      "scope": "project",
+      "operations": [
+        "list"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "work_item_id",
+        "phase_id"
+      ],
+      "listFilterFields": []
+    },
+    "work_timeline": {
+      "toolset": "autonomous_work",
+      "scope": "project",
+      "operations": [
+        "get"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "work_item_id"
+      ],
+      "listFilterFields": []
+    },
+    "work_trigger": {
+      "toolset": "autonomous_work",
+      "scope": "project",
+      "operations": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "executeActions": [],
+      "identifierFields": [
+        "trigger_id"
+      ],
+      "listFilterFields": []
+    }
+  },
+  "skills": [
+    {
+      "name": "harness-access-control",
+      "uri": "skill://harness-access-control/SKILL.md",
+      "toolsets": "access_control",
+      "ownsResources": "user,user_group,service_account,role,role_assignment,resource_group",
+      "files": [
+        "skill://harness-access-control/SKILL.md",
+        "skill://harness-access-control/modules/rbac-and-principals.md",
+        "skill://harness-access-control/references/scope-resolution.md"
+      ]
+    },
+    {
+      "name": "harness-ccm",
+      "uri": "skill://harness-ccm/SKILL.md",
+      "toolsets": "ccm",
+      "ownsResources": "cost_perspective,cost_category,cost_budget,ai_budget",
+      "files": [
+        "skill://harness-ccm/SKILL.md",
+        "skill://harness-ccm/modules/analytics-and-perspectives.md",
+        "skill://harness-ccm/modules/recommendations-and-budgets.md"
+      ]
+    },
+    {
+      "name": "harness-chaos",
+      "uri": "skill://harness-chaos/SKILL.md",
+      "toolsets": "chaos",
+      "ownsResources": "chaos_experiment,chaos_probe,chaos_loadtest,chaos_guard_rule",
+      "files": [
+        "skill://harness-chaos/SKILL.md",
+        "skill://harness-chaos/modules/experiments-and-probes.md",
+        "skill://harness-chaos/modules/loadtests-and-discovery.md",
+        "skill://harness-chaos/references/scope-resolution.md"
+      ]
+    },
+    {
+      "name": "harness-code",
+      "uri": "skill://harness-code/SKILL.md",
+      "toolsets": "pull-requests,repositories",
+      "ownsResources": "repository,branch,tag,pull_request,pr_comment,repo_rule",
+      "files": [
+        "skill://harness-code/SKILL.md",
+        "skill://harness-code/modules/repos-and-prs.md",
+        "skill://harness-code/references/scope-resolution.md"
+      ]
+    },
+    {
+      "name": "harness-dbops",
+      "uri": "skill://harness-dbops/SKILL.md",
+      "toolsets": "dbops",
+      "ownsResources": "database_schema,database_instance",
+      "files": [
+        "skill://harness-dbops/SKILL.md",
+        "skill://harness-dbops/modules/changesets-and-rollouts.md",
+        "skill://harness-dbops/references/scope-resolution.md"
+      ]
+    },
+    {
+      "name": "harness-fme",
+      "uri": "skill://harness-fme/SKILL.md",
+      "toolsets": "feature-flags",
+      "ownsResources": "fme_feature_flag,fme_feature_flag_definition,fme_segment,fme_metric,fme_experiment",
+      "files": [
+        "skill://harness-fme/SKILL.md",
+        "skill://harness-fme/modules/flags.md",
+        "skill://harness-fme/modules/metrics-experiments.md",
+        "skill://harness-fme/modules/segments.md"
+      ]
+    },
+    {
+      "name": "harness-gitops",
+      "uri": "skill://harness-gitops/SKILL.md",
+      "toolsets": "gitops",
+      "ownsResources": "gitops_agent,gitops_application,gitops_applicationset,gitops_cluster",
+      "files": [
+        "skill://harness-gitops/SKILL.md",
+        "skill://harness-gitops/modules/applications-and-sync.md",
+        "skill://harness-gitops/references/scope-resolution.md"
+      ]
+    },
+    {
+      "name": "harness-governance",
+      "uri": "skill://harness-governance/SKILL.md",
+      "toolsets": "governance,audit",
+      "ownsResources": "policy,policy_set",
+      "files": [
+        "skill://harness-governance/SKILL.md",
+        "skill://harness-governance/modules/policies-and-audit.md",
+        "skill://harness-governance/references/scope-resolution.md"
+      ]
+    },
+    {
+      "name": "harness-hql",
+      "uri": "skill://harness-hql/SKILL.md",
+      "toolsets": "knowledge-graph",
+      "ownsResources": "hql_query",
+      "files": [
+        "skill://harness-hql/SKILL.md",
+        "skill://harness-hql/modules/query-workflow.md"
+      ]
+    },
+    {
+      "name": "harness-iacm",
+      "uri": "skill://harness-iacm/SKILL.md",
+      "toolsets": "iacm",
+      "ownsResources": "iacm_workspace,iacm_variable_set,iacm_module,iacm_provider",
+      "files": [
+        "skill://harness-iacm/SKILL.md",
+        "skill://harness-iacm/modules/workspaces-and-modules.md",
+        "skill://harness-iacm/references/scope-resolution.md"
+      ]
+    },
+    {
+      "name": "harness-idp",
+      "uri": "skill://harness-idp/SKILL.md",
+      "toolsets": "idp",
+      "ownsResources": "idp_entity,scorecard,scorecard_check,idp_workflow",
+      "files": [
+        "skill://harness-idp/SKILL.md",
+        "skill://harness-idp/modules/catalog-and-scorecards.md"
+      ]
+    },
+    {
+      "name": "harness-infrastructure",
+      "uri": "skill://harness-infrastructure/SKILL.md",
+      "toolsets": "services,environments,infrastructure,connectors,secrets,delegates",
+      "ownsResources": "service,environment,infrastructure,connector,secret",
+      "files": [
+        "skill://harness-infrastructure/SKILL.md",
+        "skill://harness-infrastructure/modules/onboarding-order.md",
+        "skill://harness-infrastructure/references/schema-validation-loop.md",
+        "skill://harness-infrastructure/references/scope-resolution.md"
+      ]
+    },
+    {
+      "name": "harness-pipelines",
+      "uri": "skill://harness-pipelines/SKILL.md",
+      "toolsets": "pipelines",
+      "ownsResources": "pipeline,pipeline_v1,trigger,input_set",
+      "files": [
+        "skill://harness-pipelines/SKILL.md",
+        "skill://harness-pipelines/modules/debug.md",
+        "skill://harness-pipelines/modules/execute.md",
+        "skill://harness-pipelines/modules/v0.md",
+        "skill://harness-pipelines/modules/v1.md",
+        "skill://harness-pipelines/references/har-vs-docker.md",
+        "skill://harness-pipelines/references/remote-git-storage.md",
+        "skill://harness-pipelines/references/schema-validation-loop.md",
+        "skill://harness-pipelines/references/scope-resolution.md"
+      ]
+    },
+    {
+      "name": "harness-platform-conventions",
+      "uri": "skill://harness-platform-conventions/SKILL.md",
+      "toolsets": "pipelines,templates,services,environments,infrastructure,connectors,secrets,governance",
+      "ownsResources": "",
+      "files": [
+        "skill://harness-platform-conventions/SKILL.md",
+        "skill://harness-platform-conventions/references/schema-validation-loop.md",
+        "skill://harness-platform-conventions/references/scope-resolution.md"
+      ]
+    },
+    {
+      "name": "harness-security",
+      "uri": "skill://harness-security/SKILL.md",
+      "toolsets": "sto,scs",
+      "ownsResources": "security_exemption,security_exemption_bulk,scs_remediation_pr",
+      "files": [
+        "skill://harness-security/SKILL.md",
+        "skill://harness-security/modules/scs-supply-chain.md",
+        "skill://harness-security/modules/sto-vulnerabilities.md",
+        "skill://harness-security/references/scope-resolution.md"
+      ]
+    }
+  ]
+}

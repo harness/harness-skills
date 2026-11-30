@@ -27,7 +27,7 @@ Generate Harness v1 simplified Pipeline YAML and optionally push to Harness via 
 
 1. **Confirm v1 format** - User must specifically want v1 syntax. Default to v0 (`/create-pipeline`) if unclear.
 2. **Clarify requirements** - Pipeline type (CI, CD, or both), language/framework, deployment target
-3. **Consult the spec reference** - Use `references/v1-spec-schema.md` for the complete v1 schema, step types, action catalog, and examples
+3. **Consult the schema and spec reference** - Inspect the live schema with `harness_schema(resource_type="pipeline_v1")` (or `schema:///pipeline_v1`) and consult `references/v1-spec-schema.md` for step types, action catalog, and examples
 4. **Select native actions** - Always prefer native action and template steps over `run:` steps. Consult `references/native-actions.md` for the full mapping. Key rules:
    - Docker build/push → use `template: uses: buildAndPushToDocker` / `buildAndPushToECR` / `buildAndPushToGAR` (never `run: docker build && docker push`)
    - K8s deploy → use `action: uses: kubernetes-rolling-deploy` or `template: uses: k8sRollingDeployStep` (never `run: kubectl apply`)
@@ -40,8 +40,8 @@ Generate Harness v1 simplified Pipeline YAML and optionally push to Harness via 
    - Ticketing → use `action: uses: jira-create` / `snow-create` (never `run: curl`)
    - HTTP requests → use `action: uses: http` or `template: uses: httpStep` (never `run: curl`)
    - Use `run:` steps only for custom build/test/lint commands with no native equivalent
-5. **Generate v1 YAML** using flat structure, `${{ }}` expressions, `script` field for run steps, and `action`/`template` steps for deployments
-6. **Optionally create via MCP** using `harness_create` with resource_type `pipeline`
+5. **Generate v1 YAML** using flat structure (`pipeline.id` + `pipeline.name`), `${{ }}` expressions, `script` field for run steps, and `action`/`template` steps for deployments
+6. **Optionally create or update via MCP** using `harness_create` / `harness_update` with `resource_type="pipeline_v1"` (never `resource_type="pipeline"`, which expects v0 YAML)
 
 ## v1 Key Differences from v0
 
@@ -421,16 +421,20 @@ pipeline:
 
 ## Creating via MCP
 
-1. **Verify the project exists** — List projects with `harness_list` (resource_type: `project`, org_id) to confirm. If the project does not exist, create it first with `harness_create` (resource_type: `project`, body: `{ identifier, name }`) or ask the user.
-2. **Create the pipeline** — Use `harness_create` with the v1 pipeline YAML serialized as a **`yamlPipeline`** string in the body. Do not pass a nested JSON `pipeline` object; it causes serialization errors.
+1. **Verify the project and schema** — Confirm the project exists with `harness_list` (`resource_type="project"`, `org_id`) and verify v1 schema constraints via `harness_schema(resource_type="pipeline_v1")` (and `template_v1` for referenced v1 templates).
+2. **Create the v1 pipeline** — Call `harness_create` with `resource_type="pipeline_v1"` and pass `{ identifier, name, pipeline_yaml }` (or the raw v1 YAML string as `body`, where `pipeline.id` matches `identifier`). Never use `resource_type="pipeline"` or the v0 `yamlPipeline` field for v1 YAML.
 
 ```
 Call MCP tool: harness_create
 Parameters:
-  resource_type: "pipeline"
+  resource_type: "pipeline_v1"
   org_id: "<organization>"
   project_id: "<project>"
-  body: { yamlPipeline: "<full v1 pipeline YAML string, including 'pipeline:' root key>" }
+  body: {
+    identifier: "<pipeline_id>",
+    name: "<pipeline_name>",
+    pipeline_yaml: "<full v1 pipeline YAML string, including 'pipeline:' root key and 'id:'>"
+  }
 ```
 
 ## Examples
@@ -478,7 +482,7 @@ Create a v1 pipeline that tests across Go 1.19, 1.20, and 1.21 using matrix stra
 
 ### MCP Errors
 
-- **Project not found** — Verify the project exists with `harness_list` (resource_type: `project`, org_id). Create it first or confirm org_id/project_id are correct.
-- **Missing required fields for pipeline: pipeline** — Pass the body as `{ yamlPipeline: "<full v1 pipeline YAML string>" }` instead of a nested JSON `pipeline` object.
-- `DUPLICATE_IDENTIFIER` — Pipeline exists; use `harness_update`
-- `INVALID_REQUEST` — Check YAML structure matches v1 schema
+- **Project not found** — Verify the project exists with `harness_list` (`resource_type="project"`, `org_id`). Create it first or confirm `org_id`/`project_id` are correct.
+- **v0 endpoint validation error / wrong resource_type** — Ensure `resource_type: "pipeline_v1"` and `body: { identifier, name, pipeline_yaml }` (or raw v1 YAML string) are passed; sending v1 YAML to `resource_type: "pipeline"` fails v0 schema validation.
+- `DUPLICATE_IDENTIFIER` — Pipeline exists; fetch first with `harness_get(resource_type="pipeline_v1")` and update via `harness_update(resource_type="pipeline_v1")`
+- `INVALID_REQUEST` — Check YAML structure against `harness_schema(resource_type="pipeline_v1")`

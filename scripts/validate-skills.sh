@@ -432,6 +432,11 @@ if [[ ${#ALL_SKILL_NAMES[@]} -gt 0 ]]; then
   fi
 fi
 
+echo "Checking MCP registry contract..."
+if ! python3 "$ROOT/scripts/validate_mcp_contract.py"; then
+  check_fail "MCP registry contract validation failed (see scripts/validate_mcp_contract.py output above)"
+fi
+
 echo ""
 echo "================================"
 echo "Checked $CHECKED skills"

@@ -22,6 +22,7 @@ The [Harness MCP server](https://github.com/harness/mcp-server) provides the gen
 | `harness_describe` | Local metadata/schema lookup (no API call) |
 | `harness_diagnose` | Pipeline failure analysis |
 | `harness_status` | Project health overview |
+| `harness_schema` | Fetch JSON Schema for YAML entities (pipelines, templates, triggers) |
 
 Tools accept a `resource_type` parameter (e.g., `pipeline`, `secret`, `template`) to target specific Harness resources. Tools also support Harness UI URL auto-extraction for `org_id`, `project_id`, `resource_type`, and `resource_id`.
 
@@ -111,7 +112,6 @@ Plugin `harness-platform`, folder `skills/platform/`.
 | `/create-sbom` | Add SBOM Orchestration (generation/attestation) to existing pipelines |
 | `/enforce-sbom` | Add SBOM Policy Enforcement (verify attestation + OPA policy sets) |
 | `/manage-artifacts` | Artifact registry setup, security scanning, and cross-region replication |
-| `/manage-cde` | Cloud development environments, workspace templates, and auto-hibernation |
 | `/manage-delegates` | Monitor delegate health and manage registration tokens |
 | `/manage-iacm` | Terraform workspaces, drift detection, cost estimation, and approval workflows |
 | `/manage-pull-requests` | List, create, update, merge, review, and comment on Harness Code pull requests |
@@ -142,7 +142,6 @@ Plugin `harness-observability-governance`, folder `skills/observability-governan
 
 | Skill | Description |
 |-------|-------------|
-| `/ai-operations` | Predictive failure analysis and intelligent alert correlation (AIDA) |
 | `/analyze-costs` | Cloud cost analysis, recommendations, and anomaly detection |
 | `/audit-report` | Audit trails and compliance evidence (SOC2, GDPR, HIPAA) |
 | `/chaos-code-risk-scan` | Scan a code repository for chaos-provable resilience risks and report them as a risk scan |
@@ -153,13 +152,10 @@ Plugin `harness-observability-governance`, folder `skills/observability-governan
 | `/dora-metrics` | DORA metrics and engineering performance reports |
 | `/gitops-status` | GitOps application health, sync status, and pod logs |
 | `/incident-response` | Deployment-incident correlation, blast radius analysis, and postmortems |
-| `/manage-idp` | Service catalog, self-service workflows, documentation, and developer onboarding (IDP) |
-| `/manage-slos` | SLO definition, error budgets, incident detection, and operational runbooks |
 | `/optimize-pipeline` | Pipeline speed optimization, parallel testing, caching, and monorepo builds |
 | `/pr-analysis` | PR pipeline impact, security review, and PR-to-production tracking |
 | `/scorecard-review` | IDP scorecards and service maturity review |
 | `/security-report` | Security vulnerabilities, SBOMs, and compliance reports |
-| `/sei-analytics` | Sprint analytics, investment allocation, capacity forecasting, and release readiness |
 | `/template-usage` | Template dependency tracking, impact analysis, and adoption |
 
 ### Harness Unified Data Platform

@@ -26,10 +26,10 @@ Parameters:
 
 Returns total spend, provider breakdown, and trend vs previous period.
 
-### Step 2: Get Cost Breakdown
+### Step 2: List Cost Breakdown
 
 ```
-Call MCP tool: harness_get
+Call MCP tool: harness_list
 Parameters:
   resource_type: "cost_breakdown"
 ```
@@ -53,10 +53,10 @@ Parameters:
   resource_id: "<perspective_id>"
 ```
 
-### Step 4: Get Cost Trends
+### Step 4: List Cost Trends
 
 ```
-Call MCP tool: harness_get
+Call MCP tool: harness_list
 Parameters:
   resource_type: "cost_timeseries"
 ```
@@ -146,18 +146,18 @@ Parameters:
 | Resource Type | Operations | Description |
 |--------------|-----------|-------------|
 | `cost_account_overview` | get | Account-level total spend summary |
-| `cost_summary` | get | Perspective-scoped cost summary |
-| `cost_timeseries` | get | Cost trends over time |
-| `cost_breakdown` | get | Multi-dimensional breakdown |
+| `cost_summary` | list, get | Perspective-scoped cost summary |
+| `cost_timeseries` | list | Cost trends over time |
+| `cost_breakdown` | list | Multi-dimensional breakdown |
 | `cost_perspective` | list, get | Custom cost views |
-| `cost_recommendation` | list | Optimization suggestions |
+| `cost_recommendation` | list, get | Optimization suggestions |
 | `cost_recommendation_detail` | get | Detailed recommendation |
 | `cost_recommendation_stats` | get | Summary statistics |
-| `cost_anomaly` | list, get, execute(report_feedback) | Cost spikes |
+| `cost_anomaly` | list, execute(report_feedback) | Cost spikes |
 | `cost_anomaly_summary` | get | Anomaly aggregate summary |
 | `cost_category` | list, get | Cost allocation |
 | `cost_commitment` | get | Commitment coverage/utilisation/savings |
-| `cost_filter_value` | get | Available filter values |
+| `cost_filter_value` | list | Available filter values |
 
 ## Examples
 

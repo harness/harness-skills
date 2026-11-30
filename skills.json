@@ -91,7 +91,6 @@
         "create-sbom",
         "enforce-sbom",
         "manage-artifacts",
-        "manage-cde",
         "manage-delegates",
         "manage-iacm",
         "manage-pull-requests",
@@ -126,7 +125,6 @@
       "description": "Costs, DORA, SLOs, chaos, scorecards, audits, OPA policies, IDP, SEI analytics and deployment risk insights.",
       "category": "observability",
       "skills": [
-        "ai-operations",
         "analyze-costs",
         "audit-report",
         "chaos-code-risk-scan",
@@ -137,13 +135,10 @@
         "dora-metrics",
         "gitops-status",
         "incident-response",
-        "manage-idp",
-        "manage-slos",
         "optimize-pipeline",
         "pr-analysis",
         "scorecard-review",
         "security-report",
-        "sei-analytics",
         "template-usage"
       ]
     },
@@ -495,15 +490,6 @@
       "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
     },
     {
-      "name": "manage-cde",
-      "plugin": "harness-platform",
-      "path": "skills/platform/manage-cde",
-      "summary": "Cloud development environments, workspace templates, and auto-hibernation",
-      "version": "1.0.0",
-      "mcp_server": "harness-mcp-v2",
-      "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
-    },
-    {
       "name": "manage-delegates",
       "plugin": "harness-platform",
       "path": "skills/platform/manage-delegates",
@@ -648,15 +634,6 @@
       "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
     },
     {
-      "name": "ai-operations",
-      "plugin": "harness-observability-governance",
-      "path": "skills/observability-governance/ai-operations",
-      "summary": "Predictive failure analysis and intelligent alert correlation (AIDA)",
-      "version": "1.0.0",
-      "mcp_server": "harness-mcp-v2",
-      "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
-    },
-    {
       "name": "analyze-costs",
       "plugin": "harness-observability-governance",
       "path": "skills/observability-governance/analyze-costs",
@@ -747,24 +724,6 @@
       "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
     },
     {
-      "name": "manage-idp",
-      "plugin": "harness-observability-governance",
-      "path": "skills/observability-governance/manage-idp",
-      "summary": "Service catalog, self-service workflows, documentation, and developer onboarding (IDP)",
-      "version": "1.0.0",
-      "mcp_server": "harness-mcp-v2",
-      "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
-    },
-    {
-      "name": "manage-slos",
-      "plugin": "harness-observability-governance",
-      "path": "skills/observability-governance/manage-slos",
-      "summary": "SLO definition, error budgets, incident detection, and operational runbooks",
-      "version": "2.0.0",
-      "mcp_server": "harness-mcp-v2",
-      "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2).\nNOTE: SRM CRUD resources (`slo`, `slo_alert`, `monitored_service`) are NOT currently exposed\nby the MCP server. Creating/managing SLOs and monitored services must be done in the Harness\nUI. This skill focuses on the incident-correlation and reporting workflows that the MCP server\ndoes support today (via `execution`, `service`, `environment`).\n"
-    },
-    {
       "name": "optimize-pipeline",
       "plugin": "harness-observability-governance",
       "path": "skills/observability-governance/optimize-pipeline",
@@ -797,15 +756,6 @@
       "path": "skills/observability-governance/security-report",
       "summary": "Security vulnerabilities, SBOMs, and compliance reports",
       "version": "2.0.0",
-      "mcp_server": "harness-mcp-v2",
-      "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
-    },
-    {
-      "name": "sei-analytics",
-      "plugin": "harness-observability-governance",
-      "path": "skills/observability-governance/sei-analytics",
-      "summary": "Sprint analytics, investment allocation, capacity forecasting, and release readiness",
-      "version": "1.0.0",
       "mcp_server": "harness-mcp-v2",
       "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
     },

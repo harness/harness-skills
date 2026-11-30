@@ -90,7 +90,7 @@ Install in Claude Code: `/plugin install harness-database --marketplace harness/
 
 ### Harness Platform Operations
 
-Plugin `harness-platform` (8 skills), folder `skills/platform/`.
+Plugin `harness-platform` (7 skills), folder `skills/platform/`.
 Install in Claude Code: `/plugin install harness-platform --marketplace harness/harness-skills`.
 
 | Skill | Invoke in Claude Code | Description |
@@ -98,7 +98,6 @@ Install in Claude Code: `/plugin install harness-platform --marketplace harness/
 | [create-sbom](skills/platform/create-sbom/SKILL.md) | `/harness-platform:create-sbom` | Add SBOM Orchestration (generation/attestation) to existing pipelines |
 | [enforce-sbom](skills/platform/enforce-sbom/SKILL.md) | `/harness-platform:enforce-sbom` | Add SBOM Policy Enforcement (verify attestation + OPA policy sets) |
 | [manage-artifacts](skills/platform/manage-artifacts/SKILL.md) | `/harness-platform:manage-artifacts` | Artifact registry setup, security scanning, and cross-region replication |
-| [manage-cde](skills/platform/manage-cde/SKILL.md) | `/harness-platform:manage-cde` | Cloud development environments, workspace templates, and auto-hibernation |
 | [manage-delegates](skills/platform/manage-delegates/SKILL.md) | `/harness-platform:manage-delegates` | Monitor delegate health and manage registration tokens |
 | [manage-iacm](skills/platform/manage-iacm/SKILL.md) | `/harness-platform:manage-iacm` | Terraform workspaces, drift detection, cost estimation, and approval workflows |
 | [manage-pull-requests](skills/platform/manage-pull-requests/SKILL.md) | `/harness-platform:manage-pull-requests` | List, create, update, merge, review, and comment on Harness Code pull requests |
@@ -126,12 +125,11 @@ Install in Claude Code: `/plugin install harness-security --marketplace harness/
 
 ### Harness Observability & Governance
 
-Plugin `harness-observability-governance` (19 skills), folder `skills/observability-governance/`.
+Plugin `harness-observability-governance` (15 skills), folder `skills/observability-governance/`.
 Install in Claude Code: `/plugin install harness-observability-governance --marketplace harness/harness-skills`.
 
 | Skill | Invoke in Claude Code | Description |
 |-------|------------------------|-------------|
-| [ai-operations](skills/observability-governance/ai-operations/SKILL.md) | `/harness-observability-governance:ai-operations` | Predictive failure analysis and intelligent alert correlation (AIDA) |
 | [analyze-costs](skills/observability-governance/analyze-costs/SKILL.md) | `/harness-observability-governance:analyze-costs` | Cloud cost analysis, recommendations, and anomaly detection |
 | [audit-report](skills/observability-governance/audit-report/SKILL.md) | `/harness-observability-governance:audit-report` | Audit trails and compliance evidence (SOC2, GDPR, HIPAA) |
 | [chaos-code-risk-scan](skills/observability-governance/chaos-code-risk-scan/SKILL.md) | `/harness-observability-governance:chaos-code-risk-scan` | Scan a code repository for chaos-provable resilience risks and report them as a risk scan |
@@ -142,13 +140,10 @@ Install in Claude Code: `/plugin install harness-observability-governance --mark
 | [dora-metrics](skills/observability-governance/dora-metrics/SKILL.md) | `/harness-observability-governance:dora-metrics` | DORA metrics and engineering performance reports |
 | [gitops-status](skills/observability-governance/gitops-status/SKILL.md) | `/harness-observability-governance:gitops-status` | GitOps application health, sync status, and pod logs |
 | [incident-response](skills/observability-governance/incident-response/SKILL.md) | `/harness-observability-governance:incident-response` | Deployment-incident correlation, blast radius analysis, and postmortems |
-| [manage-idp](skills/observability-governance/manage-idp/SKILL.md) | `/harness-observability-governance:manage-idp` | Service catalog, self-service workflows, documentation, and developer onboarding (IDP) |
-| [manage-slos](skills/observability-governance/manage-slos/SKILL.md) | `/harness-observability-governance:manage-slos` | SLO definition, error budgets, incident detection, and operational runbooks |
 | [optimize-pipeline](skills/observability-governance/optimize-pipeline/SKILL.md) | `/harness-observability-governance:optimize-pipeline` | Pipeline speed optimization, parallel testing, caching, and monorepo builds |
 | [pr-analysis](skills/observability-governance/pr-analysis/SKILL.md) | `/harness-observability-governance:pr-analysis` | PR pipeline impact, security review, and PR-to-production tracking |
 | [scorecard-review](skills/observability-governance/scorecard-review/SKILL.md) | `/harness-observability-governance:scorecard-review` | IDP scorecards and service maturity review |
 | [security-report](skills/observability-governance/security-report/SKILL.md) | `/harness-observability-governance:security-report` | Security vulnerabilities, SBOMs, and compliance reports |
-| [sei-analytics](skills/observability-governance/sei-analytics/SKILL.md) | `/harness-observability-governance:sei-analytics` | Sprint analytics, investment allocation, capacity forecasting, and release readiness |
 | [template-usage](skills/observability-governance/template-usage/SKILL.md) | `/harness-observability-governance:template-usage` | Template dependency tracking, impact analysis, and adoption |
 
 ### Harness Unified Data Platform
@@ -584,6 +579,7 @@ MCP-powered skills use the [Harness MCP v2 server](https://github.com/harness/mc
 | `harness_describe` | Get resource schema |
 | `harness_diagnose` | Diagnose issues |
 | `harness_status` | Check system status |
+| `harness_schema` | Fetch JSON Schema for YAML entities |
 
 ## Schema References
 

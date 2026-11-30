@@ -74,53 +74,61 @@ stages:
                   command: npm test
 ```
 
-**v1 Equivalent:**
+**v1 Equivalent (`pipeline_v1`):**
 ```yaml
-stages:
-  - name: build
-    type: ci
-    spec:
+pipeline:
+  id: build_pipeline
+  name: Build Pipeline
+  clone:
+    enabled: true
+  stages:
+    - id: build
+      name: Build
+      runtime: cloud
       steps:
-        - name: run
-          type: run
-          spec:
+        - id: run_tests
+          name: Run Tests
+          run:
             shell: bash
-            run: npm test
+            script: npm test
 ```
 
-**Key v1 differences:**
-- Stage/step types are lowercase: `ci`, `run`, `deployment`
-- `command` becomes `run` in Run steps
-- `execution.steps` simplifies to `spec.steps`
-- Platform/runtime is simplified or implicit
-- `identifier` becomes `name` (or `id`)
+**Key v1 differences (always verify exact properties with `harness_schema(resource_type="pipeline_v1")`):**
+- Root `pipeline:` uses `id:` and `name:` with flat `stages:` items (no `stage:` wrapper, no `type: CI`, and no `spec:` wrapper)
+- Stage execution uses `runtime: cloud` (or `runtime: { cloud: { size: medium } }` / `runtime: { kubernetes: ... }`) instead of `platform` + `runtime.type`
+- Shell commands use `run: { script: ..., shell: bash }` (or `run-test:`) instead of `type: Run` / `spec.command`
+- `failureStrategies` becomes `on-failure:` on the stage or step
+- `cloneCodebase` becomes top-level `pipeline.clone` (`clone: { enabled: true }` or explicit `connector` + `repo` + `ref`)
 
 ### Step 3: Show Converted Pipeline
 
-Present both v0 and v1 side-by-side for review.
+Validate the converted YAML structure against `harness_schema(resource_type="pipeline_v1")` and present both v0 and v1 side-by-side for review.
 
-### Step 4: Update in Harness (Optional)
+### Step 4: Create as a Separate v1 Pipeline in Harness (Optional)
+
+Never overwrite an existing v0 pipeline in-place via `harness_update(resource_type="pipeline")` or `harness_update(resource_type="pipeline_v1")`. Create the migrated pipeline under a new v1 identifier via `resource_type: "pipeline_v1"`:
 
 ```
-Call MCP tool: harness_update
+Call MCP tool: harness_create
 Parameters:
-  resource_type: "pipeline"
-  resource_id: "<pipeline_identifier>"
+  resource_type: "pipeline_v1"
   org_id: "<organization>"
   project_id: "<project>"
-  body: <v1 pipeline YAML>
+  body:
+    identifier: "<new_v1_pipeline_id>"
+    name: "<Pipeline Name (v1)>"
+    pipeline_yaml: "<v1 pipeline YAML>"
 ```
 
 ## Migration Checklist
 
 - [ ] Expressions converted from `<+...>` to `${{ ... }}`
-- [ ] Stage types lowercased
-- [ ] Step types mapped correctly
-- [ ] Platform/runtime configuration simplified
-- [ ] Variables and inputs preserved
-- [ ] Failure strategies maintained
-- [ ] Notification rules preserved
-- [ ] Conditional execution logic preserved
+- [ ] Flat `stages:` and `steps:` shapes verified via `harness_schema(resource_type="pipeline_v1")` (no `type:` or `spec:` wrappers)
+- [ ] `Run` steps converted to `run:` / `run-test:` or verified `template_v1` `uses:` steps
+- [ ] `runtime:` and `clone:` simplified to v1 format
+- [ ] `pipeline.inputs` preserved
+- [ ] `failureStrategies` mapped to `on-failure:`
+- [ ] Created as a new `pipeline_v1` resource rather than overwriting the v0 `pipeline` in place
 
 ## Examples
 

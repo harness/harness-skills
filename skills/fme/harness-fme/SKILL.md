@@ -31,7 +31,7 @@ Consolidates Harness FME platform workflows over MCP and CLI (canonical resource
 |---|---|
 | Inventory/stale/promotion audits, single-flag explanation, safe-default creation, targeting/kill/restore/reallocate, archive readiness, or deletion | [references/flags.md](references/flags.md) |
 | `STANDARD`, `LARGE`, or `RULE_BASED` segment metadata, key mutations, and mandatory pre-write dependency scans | [references/segments.md](references/segments.md) |
-| Metric selection (`spread: "PER"`), metric creation, `FEATURE_FLAG` experiment lifecycle, and completeness-first result verdicts | [references/metrics-experiments.md](references/metrics-experiments.md) |
+| Metric selection (`spread: "PER"`), metric creation, `FEATURE_FLAG` or `AI_CONFIG` experiment lifecycle, and completeness-first result verdicts | [references/metrics-experiments.md](references/metrics-experiments.md) |
 
 3. **Enforce cross-workflow invariants:**
    - Complete pagination (`compact: false`) is mandatory; partial pages cannot establish absence, staleness, or experiment/segment safety, and user risk acknowledgement never waives incomplete coverage.

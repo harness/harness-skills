@@ -6,7 +6,7 @@ Resolve both exact `segment_name` **and** `segmentType` (`STANDARD`, `LARGE`, or
 
 - **`STANDARD`:** Metadata on `fme_segment`; environment definitions on `fme_segment_definition`; membership keys via `harness_execute(resource_type="fme_segment_definition", action="list_keys" | "add_keys" | "remove_keys")` (`params`: `segment_name`, `environment_id`).
 - **`LARGE`:** Metadata on `fme_segment` only; bulk key uploads are not automated over MCP.
-- **`RULE_BASED`:** Metadata on `fme_segment` (`org_id` + `project_id`); never route `RULE_BASED` rules through legacy `workspace_id` endpoints (`fme_rule_based_segment_definition`) or `STANDARD` key actions — hand rule/exclusion edits to the authorized Harness rule editor and verify saved configuration.
+- **`RULE_BASED`:** Metadata on `fme_segment` (`org_id` + `project_id`); never route `RULE_BASED` rules through legacy `workspace_id` rule-based definition endpoints or `STANDARD` key actions — hand rule/exclusion edits to the authorized Harness rule editor and verify saved configuration.
 
 ## 2. Mandatory Pre-Write Usage Gate
 

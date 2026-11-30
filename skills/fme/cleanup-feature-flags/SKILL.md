@@ -18,9 +18,9 @@ compatibility: Requires the Harness MCP server or the Harness CLI
 
 # Cleanup Feature Flags
 
-Remove one launched FME flag from application code and keep the branch FME serves today. The work ends with a PR. FME is read-only here; archive happens later in `manage-flag-lifecycle`.
+Remove one launched FME flag from application code and keep the branch FME serves today. The work ends with a PR. FME is read-only here; archive happens later in `/harness-fme`.
 
-Related: `discover-feature-flags` finds candidates (stale audit); `manage-flag-lifecycle` archives after the change deploys.
+Related: `/harness-fme` finds stale candidates and archives flags after the code change deploys.
 
 ## Tools
 

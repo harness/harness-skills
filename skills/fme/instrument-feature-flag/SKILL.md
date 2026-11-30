@@ -26,11 +26,11 @@ compatibility: Requires the Harness MCP server or the Harness CLI for flag reads
 
 # Instrument Feature Flag
 
-Skill identifier: `instrument-feature-flag`. Gate application code behind an existing FME flag: inspect the real app first, prefer or design a small customer-extensible wrapper, get it approved, implement the minimal edits, and test at the wrapper and call-site boundary. Related: `/create-feature-flag` (new flag), `/update-flag-targeting` (missing/insufficient targeting), `/feature-flag-onboarding` (first-time setup, which delegates here for code).
+Skill identifier: `instrument-feature-flag`. Gate application code behind an existing FME flag: inspect the real app first, prefer or design a small customer-extensible wrapper, get it approved, implement the minimal edits, and test at the wrapper and call-site boundary. Related: `/harness-fme` (flag creation, targeting, lifecycle, segments, metrics, experiments).
 
 ## Tools
 
-Works through the Harness MCP server or the Harness CLI; names are from [tool-map.md](../../../references/fme/tool-map.md). This skill only reads Harness flag state for the selected environment — flag/definition writes are delegated to `/create-feature-flag` and `/update-flag-targeting`.
+Works through the Harness MCP server or the Harness CLI; names are from [tool-map.md](../../../references/fme/tool-map.md). This skill only reads Harness flag state for the selected environment — flag/definition writes are delegated to `/harness-fme`.
 
 | Operation | MCP | CLI |
 |-----------|-----|-----|
@@ -61,9 +61,9 @@ Ask only for facts Phase 2 left open, and never re-ask a fact already confirmed 
 
 ### Phase 4: Resolve the flag definition
 
-**Get flag** using the confirmed name and scope. A 404 is not proof a new flag is needed: recheck the identifier, scope and access per [tool-map.md](../../../references/fme/tool-map.md#common-errors). Only after resolving genuine absence and the user's intent to create, load [create-feature-flag](../create-feature-flag/SKILL.md) with confirmed scope/transport, name/purpose, traffic type, treatment names/config/safe default, known description/ticket and **one selected environment**; carry user-confirmed facts rather than deriving new defaults. Its own approved plan controls creation. Disclose that approving resource creation does not approve later app edits; cancellation leaves a resource to report, not automatically delete. Require returned readback/IDs to match that contract, then resume here without creating again. An archived flag is not an active integration target: stop and clarify; any lifecycle change is a separate request.
+**Get flag** using the confirmed name and scope. A 404 is not proof a new flag is needed: recheck the identifier, scope and access per [tool-map.md](../../../references/fme/tool-map.md#common-errors). Only after resolving genuine absence and the user's intent to create, delegate to `/harness-fme` with confirmed scope/transport, name/purpose, traffic type, treatment names/config/safe default, known description/ticket and **one selected environment**; carry user-confirmed facts rather than deriving new defaults. Its own approved plan controls creation. Disclose that approving resource creation does not approve later app edits; cancellation leaves a resource to report, not automatically delete. Require returned readback/IDs to match that contract, then resume here without creating again. An archived flag is not an active integration target: stop and clarify; any lifecycle change is a separate request.
 
-For an existing flag, confirm the returned `trafficType` against **List traffic types** and the approved evaluation-subject source. A user/account/device identity mismatch is a STOP-and-clarify condition—do not infer semantic compatibility from the key's format or silently change it. **Get definition** in that environment and reconcile Phase 3 with the exact case-sensitive treatment names and config. Missing definitions or requested treatment changes go to [update-flag-targeting](../update-flag-targeting/SKILL.md) only after confirming that intent, under its separate approval. A treatment not currently allocated traffic does **not** require a targeting change merely to write/test its code branch. Never expand the rollout as a side effect of instrumentation.
+For an existing flag, confirm the returned `trafficType` against **List traffic types** and the approved evaluation-subject source. A user/account/device identity mismatch is a STOP-and-clarify condition—do not infer semantic compatibility from the key's format or silently change it. **Get definition** in that environment and reconcile Phase 3 with the exact case-sensitive treatment names and config. Missing definitions or requested treatment changes go to `/harness-fme` only after confirming that intent, under its separate approval. A treatment not currently allocated traffic does **not** require a targeting change merely to write/test its code branch. Never expand the rollout as a side effect of instrumentation.
 
 ### Phase 5: Design the integration
 

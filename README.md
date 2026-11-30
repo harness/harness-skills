@@ -57,27 +57,16 @@ Install in Claude Code: `/plugin install harness-access-control --marketplace ha
 
 ### Harness FME (Feature Flags & Experimentation)
 
-Plugin `harness-fme` (16 skills), folder `skills/fme/`.
+Plugin `harness-fme` (5 skills), folder `skills/fme/`.
 Install in Claude Code: `/plugin install harness-fme --marketplace harness/harness-skills`.
 
 | Skill | Invoke in Claude Code | Description |
 |-------|------------------------|-------------|
-| [choose-metric](skills/fme/choose-metric/SKILL.md) | `/harness-fme:choose-metric` | Recommend primary/guardrail metrics for an experiment or rollout, judged against a good-metric checklist |
 | [cleanup-feature-flags](skills/fme/cleanup-feature-flags/SKILL.md) | `/harness-fme:cleanup-feature-flags` | Remove a launched FME flag from code and open a PR; archive is handed to manage-flag-lifecycle |
-| [create-experiment](skills/fme/create-experiment/SKILL.md) | `/harness-fme:create-experiment` | Creation-only entry point to the manage-experiments workflow |
-| [create-feature-flag](skills/fme/create-feature-flag/SKILL.md) | `/harness-fme:create-feature-flag` | Create an FME flag that follows project conventions, with safe-default definitions |
-| [create-metric](skills/fme/create-metric/SKILL.md) | `/harness-fme:create-metric` | Design and create an FME metric, with intent-to-config guidance, traffic type, events, cap, and owners |
-| [discover-feature-flags](skills/fme/discover-feature-flags/SKILL.md) | `/harness-fme:discover-feature-flags` | Inventory, targeting-pattern search, promotion-aware rollout report, and stale-flag audit (read-only) |
-| [explain-flag](skills/fme/explain-flag/SKILL.md) | `/harness-fme:explain-flag` | Explain one flag's purpose, treatments, and per-environment targeting, flagging inconsistencies (read-only) |
-| [feature-flag-onboarding](skills/fme/feature-flag-onboarding/SKILL.md) | `/harness-fme:feature-flag-onboarding` | Set up and verify a first feature flag in an existing project; resume partial onboarding |
 | [fme-pipeline](skills/fme/fme-pipeline/SKILL.md) | `/harness-fme:fme-pipeline` | Generate FME pipelines for rollout scenarios, gates, and flag lifecycle |
+| [harness-fme](skills/fme/harness-fme/SKILL.md) | `/harness-fme:harness-fme` | Consolidated FME flag targeting, lifecycle, segment, metric, and experiment router |
 | [instrument-feature-flag](skills/fme/instrument-feature-flag/SKILL.md) | `/harness-fme:instrument-feature-flag` | Gate application code through an extensible flag abstraction, after stack detection and clarification |
 | [instrument-metric](skills/fme/instrument-metric/SKILL.md) | `/harness-fme:instrument-metric` | Wire up a track() call for a metric's event, placed at the real outcome, and verify it arrives |
-| [manage-experiments](skills/fme/manage-experiments/SKILL.md) | `/harness-fme:manage-experiments` | Feature-flag experiment design/lifecycle; delegates metrics and states CLI update limitations |
-| [manage-flag-lifecycle](skills/fme/manage-flag-lifecycle/SKILL.md) | `/harness-fme:manage-flag-lifecycle` | Flag metadata, archive readiness, archive/unarchive, and delete |
-| [manage-segments](skills/fme/manage-segments/SKILL.md) | `/harness-fme:manage-segments` | Segment metadata, STANDARD membership, and RULE_BASED editor workflows with mandatory pre-write reference checks |
-| [review-experiment-results](skills/fme/review-experiment-results/SKILL.md) | `/harness-fme:review-experiment-results` | Explain experiment results, including winner, significance, guardrail impact, and data-quality caveats |
-| [update-flag-targeting](skills/fme/update-flag-targeting/SKILL.md) | `/harness-fme:update-flag-targeting` | Ramp, rules, individual targets, allocation, treatments, kill/restore, env-to-env copy, and initializing definitions |
 
 ### Harness Database DevOps
 

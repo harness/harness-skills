@@ -53,22 +53,11 @@
       "description": "Discover, create, target, roll out, clean up and experiment with Harness FME feature flags, segments and metrics.",
       "category": "feature-flags",
       "skills": [
-        "choose-metric",
         "cleanup-feature-flags",
-        "create-experiment",
-        "create-feature-flag",
-        "create-metric",
-        "discover-feature-flags",
-        "explain-flag",
-        "feature-flag-onboarding",
         "fme-pipeline",
+        "harness-fme",
         "instrument-feature-flag",
-        "instrument-metric",
-        "manage-experiments",
-        "manage-flag-lifecycle",
-        "manage-segments",
-        "review-experiment-results",
-        "update-flag-targeting"
+        "instrument-metric"
       ]
     },
     {
@@ -310,15 +299,6 @@
       "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
     },
     {
-      "name": "choose-metric",
-      "plugin": "harness-fme",
-      "path": "skills/fme/choose-metric",
-      "summary": "Recommend primary/guardrail metrics for an experiment or rollout, judged against a good-metric checklist",
-      "version": "1.3.2",
-      "mcp_server": "harness-mcp",
-      "compatibility": "Requires the Harness MCP server or the Harness CLI"
-    },
-    {
       "name": "cleanup-feature-flags",
       "plugin": "harness-fme",
       "path": "skills/fme/cleanup-feature-flags",
@@ -328,65 +308,20 @@
       "compatibility": "Requires the Harness MCP server or the Harness CLI"
     },
     {
-      "name": "create-experiment",
-      "plugin": "harness-fme",
-      "path": "skills/fme/create-experiment",
-      "summary": "Creation-only entry point to the manage-experiments workflow",
-      "version": "1.0.1",
-      "mcp_server": "harness-mcp",
-      "compatibility": "Requires the Harness MCP server or the Harness CLI"
-    },
-    {
-      "name": "create-feature-flag",
-      "plugin": "harness-fme",
-      "path": "skills/fme/create-feature-flag",
-      "summary": "Create an FME flag that follows project conventions, with safe-default definitions",
-      "version": "1.2.3",
-      "mcp_server": "harness-mcp",
-      "compatibility": "Requires the Harness MCP server or the Harness CLI"
-    },
-    {
-      "name": "create-metric",
-      "plugin": "harness-fme",
-      "path": "skills/fme/create-metric",
-      "summary": "Design and create an FME metric, with intent-to-config guidance, traffic type, events, cap, and owners",
-      "version": "1.4.2",
-      "mcp_server": "harness-mcp",
-      "compatibility": "Requires the Harness MCP server or the Harness CLI"
-    },
-    {
-      "name": "discover-feature-flags",
-      "plugin": "harness-fme",
-      "path": "skills/fme/discover-feature-flags",
-      "summary": "Inventory, targeting-pattern search, promotion-aware rollout report, and stale-flag audit (read-only)",
-      "version": "1.3.1",
-      "mcp_server": "harness-mcp",
-      "compatibility": "Requires the Harness MCP server or the Harness CLI"
-    },
-    {
-      "name": "explain-flag",
-      "plugin": "harness-fme",
-      "path": "skills/fme/explain-flag",
-      "summary": "Explain one flag's purpose, treatments, and per-environment targeting, flagging inconsistencies (read-only)",
-      "version": "1.3.2",
-      "mcp_server": "harness-mcp",
-      "compatibility": "Requires the Harness MCP server or the Harness CLI"
-    },
-    {
-      "name": "feature-flag-onboarding",
-      "plugin": "harness-fme",
-      "path": "skills/fme/feature-flag-onboarding",
-      "summary": "Set up and verify a first feature flag in an existing project; resume partial onboarding",
-      "version": "1.0.1",
-      "mcp_server": "harness-mcp",
-      "compatibility": "Requires the Harness MCP server or the Harness CLI, plus local application code access and (for live proof) runtime/build access; guidance-only or partial if application/runtime access is unavailable"
-    },
-    {
       "name": "fme-pipeline",
       "plugin": "harness-fme",
       "path": "skills/fme/fme-pipeline",
       "summary": "Generate FME pipelines for rollout scenarios, gates, and flag lifecycle",
       "version": "1.2.2",
+      "mcp_server": "harness-mcp",
+      "compatibility": "Requires the Harness MCP server or the Harness CLI"
+    },
+    {
+      "name": "harness-fme",
+      "plugin": "harness-fme",
+      "path": "skills/fme/harness-fme",
+      "summary": "Consolidated FME flag targeting, lifecycle, segment, metric, and experiment router",
+      "version": "1.0.0",
       "mcp_server": "harness-mcp",
       "compatibility": "Requires the Harness MCP server or the Harness CLI"
     },
@@ -405,51 +340,6 @@
       "path": "skills/fme/instrument-metric",
       "summary": "Wire up a track() call for a metric's event, placed at the real outcome, and verify it arrives",
       "version": "1.2.4",
-      "mcp_server": "harness-mcp",
-      "compatibility": "Requires the Harness MCP server or the Harness CLI"
-    },
-    {
-      "name": "manage-experiments",
-      "plugin": "harness-fme",
-      "path": "skills/fme/manage-experiments",
-      "summary": "Feature-flag experiment design/lifecycle; delegates metrics and states CLI update limitations",
-      "version": "2.1.0",
-      "mcp_server": "harness-mcp",
-      "compatibility": "Requires the Harness MCP server or the Harness CLI"
-    },
-    {
-      "name": "manage-flag-lifecycle",
-      "plugin": "harness-fme",
-      "path": "skills/fme/manage-flag-lifecycle",
-      "summary": "Flag metadata, archive readiness, archive/unarchive, and delete",
-      "version": "1.2.1",
-      "mcp_server": "harness-mcp",
-      "compatibility": "Requires the Harness MCP server or the Harness CLI"
-    },
-    {
-      "name": "manage-segments",
-      "plugin": "harness-fme",
-      "path": "skills/fme/manage-segments",
-      "summary": "Segment metadata, STANDARD membership, and RULE_BASED editor workflows with mandatory pre-write reference checks",
-      "version": "1.3.1",
-      "mcp_server": "harness-mcp",
-      "compatibility": "Requires Harness MCP or CLI; RULE_BASED rule changes use the Harness rule editor"
-    },
-    {
-      "name": "review-experiment-results",
-      "plugin": "harness-fme",
-      "path": "skills/fme/review-experiment-results",
-      "summary": "Explain experiment results, including winner, significance, guardrail impact, and data-quality caveats",
-      "version": "2.1.2",
-      "mcp_server": "harness-mcp",
-      "compatibility": "Requires the Harness MCP server or the Harness CLI"
-    },
-    {
-      "name": "update-flag-targeting",
-      "plugin": "harness-fme",
-      "path": "skills/fme/update-flag-targeting",
-      "summary": "Ramp, rules, individual targets, allocation, treatments, kill/restore, env-to-env copy, and initializing definitions",
-      "version": "1.2.2",
       "mcp_server": "harness-mcp",
       "compatibility": "Requires the Harness MCP server or the Harness CLI"
     },

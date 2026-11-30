@@ -6,15 +6,15 @@ Resolve both exact `segment_name` **and** `segmentType` (`STANDARD`, `LARGE`, or
 
 - **`STANDARD`:** Metadata on `fme_segment`; environment definitions on `fme_segment_definition`; membership keys via `harness_execute(resource_type="fme_segment_definition", action="list_keys" | "add_keys" | "remove_keys")` (`params`: `segment_name`, `environment_id`).
 - **`LARGE`:** Metadata on `fme_segment` only; bulk key uploads are not automated over MCP.
-- **`RULE_BASED`:** Metadata on `fme_segment` (`org_id` + `project_id`); never route `RULE_BASED` rules through legacy `workspace_id` endpoints or `STANDARD` key actions — hand rule/exclusion edits to the authorized Harness rule editor and verify saved configuration.
+- **`RULE_BASED`:** Metadata on `fme_segment` (`org_id` + `project_id`); never route `RULE_BASED` rules through legacy `workspace_id` endpoints (`fme_rule_based_segment_definition`) or `STANDARD` key actions — hand rule/exclusion edits to the authorized Harness rule editor and verify saved configuration.
 
 ## 2. Mandatory Pre-Write Usage Gate
 
 | Mutation | Required Dependency Scan |
 |---|---|
 | Create metadata, update `description`/`tags`/`owners`, or create empty `fme_segment_definition` | None (cannot alter live targeting) |
-| Membership edits (`add_keys`, `remove_keys`, `replace=true`) | **Full scan:** paginate all `ACTIVE` + `ARCHIVED` flags and every `fme_feature_flag_definition` (matchers, negations, `treatments[].segments` / `largeSegments` / `ruleBasedSegments`), trace indirect `RULE_BASED` chains, and check `ACTIVE`/`PAUSED` `fme_experiment` rows on referenced flags. **Incomplete or unparsed coverage blocks the write** even if the user accepts the risk (ask read-cost approval first when `> 50` flags, never narrow). |
-| Delete `fme_segment` or `fme_segment_definition` | List `fme_segment_definition` across all environments + rely on the server `400 hasDependents` guard (never bypass; empty remaining `STANDARD` keys under a separate reviewed `remove_keys` call first). |
+| Membership edits (`add_keys`, `remove_keys`, `replace=true`) | **Full scan:** paginate all `ACTIVE` flags returned by `harness_list(resource_type="fme_feature_flag")` (note native list returns `ACTIVE` flags only — disclose residual risk if an `ARCHIVED` flag later unarchives) and every `fme_feature_flag_definition` (matchers, negations, `treatments[].segments` / `largeSegments` / `ruleBasedSegments`), trace indirect `RULE_BASED` chains, and check `fme_experiment` (`filters={"parent_type": "FEATURE_FLAG", "status": ["ACTIVE", "PAUSED"]}`) on referenced flags. **Incomplete or unparsed coverage blocks the write** even if the user accepts the risk (ask read-cost approval first when `> 50` flags, never narrow). |
+| Delete `fme_segment` or `fme_segment_definition` | Complete the full flag/`RULE_BASED`/experiment reference scan **and** list `fme_segment_definition` across all environments **before** mutating keys; stop if any flag or segment still references it. Only after confirming zero dependents, clear remaining `STANDARD` keys via a separate reviewed `remove_keys` call, then invoke `harness_delete` (keeping `400 hasDependents` as a final server backstop). |
 
 ## 3. Safe Key Mutation Rules
 

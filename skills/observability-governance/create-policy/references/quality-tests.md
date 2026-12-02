@@ -5,6 +5,8 @@ Use these hold-out test cases to evaluate AI-generated policy quality. For each 
 2. Compare the generated policy against the **expected policy**.
 3. Score using the checklist at the bottom.
 
+Expected policies below are v0. Use that form when v1 is not available for the account or unknown. When v1 is available, the generated policy should be the same logic in v1 (`import rego.v1`, `deny contains msg if { ... }`) saved with `rego_version: "v1"` — see `rego-writing-guide.md` for the conversion. Test 1 below also gives the full v1 expected policy as a worked example; apply the same diff to Tests 2-8 when scoring v1 output.
+
 ---
 
 ## Test 1: Pipeline — Require Chaos Step
@@ -41,6 +43,27 @@ has_chaos_step(stage) {
 ```json
 {"pipeline":{"stages":[{"stage":{"name":"deploy","type":"Deployment","spec":{"execution":{"steps":[{"step":{"type":"K8sRollingDeploy","spec":{}}}]}}}}]}}
 ```
+
+**Expected policy when v1 is available for the account (same prompt, `rego_version: "v1"`):**
+```rego
+package pipeline
+
+import rego.v1
+
+deny contains msg if {
+  stage = input.pipeline.stages[_].stage
+  stage.type == "Deployment"
+  not has_chaos_step(stage)
+  msg := sprintf("deployment stage '%s' must have a Chaos step", [stage.name])
+}
+
+has_chaos_step(stage) if {
+  step = stage.spec.execution.steps[_].step
+  step.type == "Chaos"
+  step.spec.experimentRef
+}
+```
+Same `package`, same logic, same validation inputs — only the rule heads and the `import` change. See `rego-writing-guide.md` "v0 vs v1" for the full diff, including the `contains()`-helper rename case this test does not exercise.
 
 ---
 
@@ -216,7 +239,7 @@ For each generated policy, score 1 point per criterion:
 | 1 | Correct `package` name for entity type | 1 |
 | 2 | Compiles without errors (valid Rego syntax) | 2 |
 | 3 | Uses correct `input.*` field paths matching the entity schema | 2 |
-| 4 | Uses `deny[msg]` (not `deny[msg] =` or `allow`) | 1 |
+| 4 | Matches the flag: v0 (`deny[msg]`) when off, v1 (`deny contains msg if`, `rego_version: "v1"`) when on | 1 |
 | 5 | Produces human-readable error messages | 1 |
 | 6 | Handles edge cases (missing fields, empty arrays) | 1 |
 | 7 | No unbounded `_` inside `not` expressions | 1 |

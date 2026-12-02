@@ -148,7 +148,7 @@ Plugin `harness-observability-governance`, folder `skills/observability-governan
 | `/chaos-code-risk-scan` | Scan a code repository for chaos-provable resilience risks and report them as a risk scan |
 | `/chaos-dr-test` | Create and edit DR Test pipelines with chaos steps |
 | `/chaos-experiment` | Create, edit, and reference chaos experiments (faults, probes, actions) |
-| `/create-policy` | Create OPA governance policies for supply chain security |
+| `/create-policy` | Create OPA policies in Rego v1 or v0 based on the account flag |
 | `/deployment-readiness` | Pre-deployment readiness checks, environment drift, and canary decisions |
 | `/dora-metrics` | DORA metrics and engineering performance reports |
 | `/gitops-status` | GitOps application health, sync status, and pod logs |

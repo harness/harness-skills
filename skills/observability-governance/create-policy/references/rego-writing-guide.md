@@ -6,7 +6,7 @@
 2. **Identify the action** (onSave, onRun, onStep, etc.). Ask the user if unclear.
 3. **Read the matching entity schema** from the reference files to understand the payload structure.
 4. **Read relevant example policies** from the reference files to match the pattern.
-5. **Decide the Rego version from the account's Rego v1 capability.** Not available or unknown (default): write v0, exactly as in the examples below, and do not send `rego_version`. Available: write v1 instead — see "v0 vs v1" below for the exact diff — and send `rego_version: "v1"`. `rego_version: "v1"` on a saved policy means v1 is available for the account. A stored v0 does not mean v1 is unavailable. Do not create a policy just to test for v1 support. This is controlled by an internal platform setting — do not name it to the user; describe only the v0/v1 behavior above.
+5. **Decide the Rego version from the account's Rego v1 capability.** Not available or unknown (default): write v0, exactly as in the examples below, and do not send `rego_version`. Available: write v1 instead — see "v0 vs v1" below for the exact diff — and send `rego_version: "v1"`. `rego_version: "v1"` on a saved policy means v1 is available for the account. A stored v0 does not mean v1 is unavailable. Do not create a policy just to test for v1 support, but when the user explicitly asks for v1, write v1 and try it: a save the account cannot accept is rejected with a clear message and creates nothing, so fall back to v0. After saving, `harness_get` the policy and confirm `rego_version` is `v1` before telling the user it is v1. This is controlled by an internal platform setting — do not name it to the user; describe only the v0/v1 behavior above.
 
 ## Entity Types and Valid Actions
 
@@ -98,9 +98,26 @@ deny contains msg if {
 }
 ```
 
-The diff is always the same changes: add `import rego.v1` as the second line; `deny[msg] { ... }` becomes `deny contains msg if { ... }` (same for `warn`); any other rule gains `if` before its body (`helper(x) { ... }` → `helper(x) if { ... }`); a rule that collects into a set uses `contains` too (`all_stages[x] { ... }` → `all_stages contains x if { ... }`). Nothing else about the policy's logic changes. `if`, `contains`, `in`, and `every` are built into v1 — do not also `import future.keywords`. Send `rego_version: "v1"` with the Rego on create/update; omitting it saves as v0, and a v0 save containing `import rego.v1` is rejected. If the API returns `rego_version v1 is not enabled for this account`, the flag is off — rewrite in v0 and save again without `rego_version`.
+Convert a v0 example to v1 with these steps, in order. Every step was checked against the Rego v1 parser.
 
-**The one case the diff above does not cover:** a v0 helper literally named `contains(arr, elem) { ... }` (used for list membership, distinct from the unrelated string built-in `contains(string, search)`). `contains` is a reserved keyword in v1 — the rule cannot be named `contains` at all, adding `if` is not enough and is still invalid. Rename it to `list_contains` and add `if`, matching the real v0→v1 conversions already in `policy-mgmt/examples/` (e.g. `pipeline-required`, `pipeline-environment`, `tfplan-ec2`):
+1. Add `import rego.v1` right after the `package` line. Remove any existing `import future.keywords...` lines: `if`, `contains`, `in`, and `every` are built into v1, so those imports are unnecessary.
+2. `deny[msg] { ... }` becomes `deny contains msg if { ... }`. Do the same for `warn`.
+3. Every other rule or function body gains `if` before the body: `helper(x) { ... }` becomes `helper(x) if { ... }`, and `is_ok { ... }` becomes `is_ok if { ... }`. A complete rule such as `threshold = 3 { cond }` becomes `threshold := 3 if { cond }`.
+4. A rule that collects into a set uses `contains`: `all_stages[x] { ... }` becomes `all_stages contains x if { ... }`. A rule that builds an object keeps its key and value: `obj[k] = v { ... }` becomes `obj[k] := v if { ... }`. Do not turn an object rule into `contains`; that changes its meaning.
+5. Every `else` branch also needs `if`: `else = "b" { ... }` becomes `else := "b" if { ... }`.
+6. `every x in xs { ... }` takes no `if`. `every x in xs if { ... }` fails to parse. Leave existing `every` and `some x in xs` forms unchanged.
+7. Rename a helper named `contains` (see below).
+8. Replace deprecated builtins: `re_match` becomes `regex.match`, and `any`/`all` become `some`/`every`.
+
+Nothing else about the policy's logic changes. Before saving, check the result:
+- No line starts with `deny[` or `warn[`.
+- Every rule, function, and `else` body has `if`. `every` bodies do not.
+- No rule or function is named `contains`, and nothing is named `input` or `data`.
+- No `import future.keywords` line and no deprecated builtin remains.
+
+Send `rego_version: "v1"` with the Rego on create and update. The API never infers the version from the source, so omitting it saves the policy as v0 even when the source has `import rego.v1`. An explicit `rego_version: "v0"` together with `import rego.v1` is rejected. If the API returns `rego_version v1 is not enabled for this account`, the flag is off: rewrite in v0 and save again without `rego_version`.
+
+**The one case the steps above do not cover:** a v0 helper literally named `contains(arr, elem) { ... }` (used for list membership, distinct from the unrelated string built-in `contains(string, search)`). `contains` is a reserved keyword in v1, so the rule cannot be named `contains` at all, and adding `if` is not enough. Rename the definition and every call site to `list_contains`, and add `if`:
 
 ```rego
 # v0
@@ -161,7 +178,9 @@ all_stages[stage] { stage := input.pipeline.stages[_].stage }
 all_stages[stage] { stage := input.pipeline.stages[_].parallel[_].stage }
 stage_has_step_type(stage, t) { [_, v] = walk(stage.spec.execution); v.type == t }
 
-# v1 — only when v1 is available for the account (matches policy-mgmt/examples/pipeline-required)
+# v1 — only when v1 is available for the account
+package pipeline
+
 import rego.v1
 
 deny contains msg if {
@@ -188,7 +207,9 @@ deny[msg] {
 all_stages[stage] { stage := input.pipeline.stages[_].stage }
 all_stages[stage] { stage := input.pipeline.stages[_].parallel[_].stage }
 
-# v1 — only when v1 is available for the account (matches policy-mgmt/examples/pipeline-forbidden)
+# v1 — only when v1 is available for the account
+package pipeline
+
 import rego.v1
 
 deny contains msg if {
@@ -215,9 +236,11 @@ deny[msg] {
 }
 array_contains(arr, elem) { arr[_] = elem }
 
-# v1 — only when v1 is available for the account (matches policy-mgmt/examples/pipeline-environment).
-# array_contains is already a safe name in v0; if the v0 source instead named the helper
-# `contains(arr, elem)`, rename it to `list_contains` here too — `contains` cannot be a rule name in v1.
+# v1 — only when v1 is available for the account.
+# array_contains is already a safe name. A helper named `contains(arr, elem)` must be renamed
+# to `list_contains` (definition and call sites): `contains` cannot be a rule name in v1.
+package pipeline
+
 import rego.v1
 
 allowed_environments = ["prod", "staging"]
@@ -258,9 +281,9 @@ is_pipeline_exempt {
 - Do NOT use `not` to negate an expression with an unbounded variable (`_`). Instead, create a helper rule and negate that.
 - Do NOT use `sprintf` when a plain string suffices.
 - Do NOT use `allow` rules unless explicitly required (SBOM allow-lists are the exception). Harness OPA uses `deny` semantics.
-- Do NOT import `future.keywords` in v0 unless using `if`, `in`, `every`, or `contains` keywords. In v1, don't import it at all — `import rego.v1` already enables those keywords, and a duplicate import is rejected.
+- Do NOT import `future.keywords` in v0 unless using `if`, `in`, `every`, or `contains` keywords. In v1, don't import it at all: `import rego.v1` already enables those keywords, so the import is unnecessary.
 - In v1, do NOT define a rule or function named `contains()` — it is a reserved keyword and the policy fails to parse regardless of `if`. Rename a reusable list-membership helper to `list_contains` (see "v0 vs v1" above). For a literal inline list, use `in` directly instead of a helper.
-- In v1, do NOT name a rule, function, or local variable `input` or `data` — both are reserved and the policy fails to parse.
+- Do NOT name a rule, function, argument, or local variable `input` or `data`. Both are reserved and the policy fails to compile with "must not shadow input" (or `data`).
 - Do NOT use deprecated OPA builtins: `any()`, `all()`, `re_match()`, `set_diff()`, `cast_*()`.
 
 ## Quality Checklist

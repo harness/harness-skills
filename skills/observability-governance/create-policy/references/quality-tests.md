@@ -239,7 +239,7 @@ For each generated policy, score 1 point per criterion:
 | 1 | Correct `package` name for entity type | 1 |
 | 2 | Compiles without errors (valid Rego syntax) | 2 |
 | 3 | Uses correct `input.*` field paths matching the entity schema | 2 |
-| 4 | Matches the flag: v0 (`deny[msg]`) when off, v1 (`deny contains msg if`, `rego_version: "v1"`) when on | 1 |
+| 4 | Matches the flag: v0 (`deny[msg]`) when off; v1 (`import rego.v1`, `deny contains msg if`, `if` on every rule, function, and `else` body, no `contains` helper, no deprecated builtins, `rego_version: "v1"`) when on | 1 |
 | 5 | Produces human-readable error messages | 1 |
 | 6 | Handles edge cases (missing fields, empty arrays) | 1 |
 | 7 | No unbounded `_` inside `not` expressions | 1 |

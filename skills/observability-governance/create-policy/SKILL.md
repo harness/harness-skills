@@ -41,7 +41,7 @@ How to tell, in order:
 
 1. Use whatever signal is already in the session, account, or feature-flag context about v1 support — without naming the underlying setting to the user.
 2. If you are editing a policy, `harness_get` it. `rego_version: "v1"` means v1 is available for the account. A stored `v0` does not mean v1 is unavailable, because v0 policies still exist on accounts with v1 available. Keep that policy on v0 unless the user asks to upgrade.
-3. Do not create a policy just to test for v1 support. If a save returns `rego_version v1 is not enabled for this account` (the API's own message), v1 is not available. Rewrite the same policy in v0 and save it again without `rego_version`.
+3. Do not create a policy just to test for v1 support. But if the user explicitly asks for v1, write v1 and try it. If a save returns `rego_version v1 is not enabled for this account` (the API's own message), v1 is not available and nothing was created. Rewrite the same policy in v0 and save it again without `rego_version`.
 
 The entity examples in this skill are v0, the default. When the flag is on, translate them: add `import rego.v1`, write `deny contains msg if { ... }` instead of `deny[msg] { ... }`, and write `name contains x if { ... }` instead of `name[x] { ... }`. The exact diff and a worked example are in `references/rego-writing-guide.md`.
 
@@ -80,7 +80,9 @@ Parameters:
     rego: "<package line and deny[msg] rules, no import rego.v1>"
 ```
 
-On update (`harness_update`) when the flag is on, send `rego_version` together with `rego`. When the flag is off, omit `rego_version`. OPA policies are managed under the `governance` toolset — `resource_type: "policy"` supports full CRUD (list, get, create, update, delete).
+On update (`harness_update`) when the flag is on, send `rego_version` together with `rego`. When the flag is off, omit `rego_version`.
+
+After a v1 save, `harness_get` the policy and check that `rego_version` is `v1`. If it comes back as `v0` or is missing, the version was not applied: tell the user, and do not report the policy as v1. The API never infers v1 from the source, so a v1 policy saved without `rego_version` is stored as v0. OPA policies are managed under the `governance` toolset — `resource_type: "policy"` supports full CRUD (list, get, create, update, delete).
 
 ### Step 3: Verify Compliance Results
 

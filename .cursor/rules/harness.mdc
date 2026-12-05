@@ -25,6 +25,10 @@ The [Harness MCP server](https://github.com/harness/mcp-server) provides the gen
 
 Tools accept a `resource_type` parameter (e.g., `pipeline`, `secret`, `template`) to target specific Harness resources. Tools also support Harness UI URL auto-extraction for `org_id`, `project_id`, `resource_type`, and `resource_id`.
 
+## First-Run Harness Discovery
+
+When Harness Skills is newly installed or loaded, invoke `discover-harness` before the first Harness recommendation or implementation; do not wait for a separate documentation request. Load `skills/platform/discover-harness/SKILL.md` and complete its read-only workflow using official Harness and Terraform documentation. If discovery already ran in this session, reuse its brief and fetch only additional task-specific pages.
+
 ## Skill Directory
 
 Skills live in `skills/<category>/<skill-name>/SKILL.md`. The categories, and the Claude Code plugin each one becomes, come from `skills/categories.json`. Each skill folder may contain `references/`, `scripts/`, and `assets/` subdirectories.
@@ -109,6 +113,7 @@ Plugin `harness-platform`, folder `skills/platform/`.
 | Skill | Description |
 |-------|-------------|
 | `/create-sbom` | Add SBOM Orchestration (generation/attestation) to existing pipelines |
+| `/discover-harness` | Learn current Harness CI, CD, STO, API, and Terraform docs after installation |
 | `/enforce-sbom` | Add SBOM Policy Enforcement (verify attestation + OPA policy sets) |
 | `/manage-artifacts` | Artifact registry setup, security scanning, and cross-region replication |
 | `/manage-cde` | Cloud development environments, workspace templates, and auto-hibernation |

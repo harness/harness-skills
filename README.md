@@ -8,6 +8,19 @@ This repository is designed as a workflow system, not just a folder of prompts. 
 
 - [Harness MCP v2 Server](https://github.com/harness/mcp-server) - required for MCP-powered skills. Most skills in this repo depend on it for Harness API access. It is not bundled with any plugin; see [MCP Setup](#mcp-setup).
 
+## First-run discovery
+
+After installing Harness Skills, invoke `discover-harness` before the first Harness recommendation or implementation. This read-only workflow reads Harness's product and developer `llms.txt` indexes, prioritizes CI, CD, and STO documentation, and consults the Harness API and Terraform provider references. It requires web access, but no Harness API key or MCP server.
+
+In Claude Code, the skill is included in `harness-platform`; install that plugin alongside any category-specific plugins, then run:
+
+```
+/plugin install harness-platform --marketplace harness/harness-skills
+/harness-platform:discover-harness
+```
+
+In Cursor or Codex, run `/discover-harness`. In Auggie, start from a clone with `auggie --skill skills/platform/discover-harness`, then run `/skill:discover-harness`; Auggie also loads the root `AGENTS.md` automatically. Agents working from a clone load `skills/platform/discover-harness/SKILL.md`. Hosts without automatic post-install skill invocation require this explicit first-run command; the repository does not use install hooks.
+
 ## Available Skills
 
 The tables below are generated from `skills/categories.json` and each skill's frontmatter. Claude Code invokes a skill as `/<plugin>:<skill>`; Cursor, Codex, and other tools use the skill name.
@@ -90,12 +103,13 @@ Install in Claude Code: `/plugin install harness-database --marketplace harness/
 
 ### Harness Platform Operations
 
-Plugin `harness-platform` (8 skills), folder `skills/platform/`.
+Plugin `harness-platform` (9 skills), folder `skills/platform/`.
 Install in Claude Code: `/plugin install harness-platform --marketplace harness/harness-skills`.
 
 | Skill | Invoke in Claude Code | Description |
 |-------|------------------------|-------------|
 | [create-sbom](skills/platform/create-sbom/SKILL.md) | `/harness-platform:create-sbom` | Add SBOM Orchestration (generation/attestation) to existing pipelines |
+| [discover-harness](skills/platform/discover-harness/SKILL.md) | `/harness-platform:discover-harness` | Learn current Harness CI, CD, STO, API, and Terraform docs after installation |
 | [enforce-sbom](skills/platform/enforce-sbom/SKILL.md) | `/harness-platform:enforce-sbom` | Add SBOM Policy Enforcement (verify attestation + OPA policy sets) |
 | [manage-artifacts](skills/platform/manage-artifacts/SKILL.md) | `/harness-platform:manage-artifacts` | Artifact registry setup, security scanning, and cross-region replication |
 | [manage-cde](skills/platform/manage-cde/SKILL.md) | `/harness-platform:manage-cde` | Cloud development environments, workspace templates, and auto-hibernation |
@@ -315,6 +329,27 @@ Create a CI pipeline for my Go service
 Using the instructions in harness-skills/skills/pipelines/debug-pipeline/SKILL.md,
 diagnose why my deploy pipeline failed
 ```
+
+### Auggie
+
+1. Clone the repo into your working directory. Auggie automatically reads the root `AGENTS.md`, including the first-run discovery routing; run `/rules` in interactive mode to confirm it is loaded.
+
+2. Start Auggie from the repository root and explicitly load the discovery skill:
+
+   ```bash
+   cd harness-skills
+   auggie --skill skills/platform/discover-harness
+   ```
+
+3. In the interactive session, run:
+
+   ```
+   /skill:discover-harness
+   ```
+
+   Type `/skill:` to see discovered skills. Repeat `--skill` with other skill files or directories when starting Auggie to load more workflows.
+
+4. Configure the Harness MCP server as described in [MCP Setup](#mcp-setup) only for skills that need live Harness access; discovery itself does not require it.
 
 ### GitHub Copilot
 

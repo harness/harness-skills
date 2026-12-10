@@ -1,6 +1,6 @@
 {
   "name": "harness-skills",
-  "version": "1.1.3",
+  "version": "1.2.0",
   "repository": "https://github.com/harness/harness-skills",
   "plugins": [
     {
@@ -96,7 +96,9 @@
         "manage-delegates",
         "manage-iacm",
         "manage-pull-requests",
-        "manage-supply-chain"
+        "manage-supply-chain",
+        "migrate-artifacts",
+        "onboard-artifact-registry"
       ]
     },
     {
@@ -550,6 +552,24 @@
       "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
     },
     {
+      "name": "migrate-artifacts",
+      "plugin": "harness-platform",
+      "path": "skills/platform/migrate-artifacts",
+      "summary": "Migrate JFrog/Nexus artifact push/pull in CI pipelines to Harness Artifact Registry",
+      "version": "1.0.0",
+      "mcp_server": "harness-mcp-v2",
+      "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
+    },
+    {
+      "name": "onboard-artifact-registry",
+      "plugin": "harness-platform",
+      "path": "skills/platform/onboard-artifact-registry",
+      "summary": "First-time AR onboarding - scope, topology, token handoff, client config, smoke test",
+      "version": "1.0.0",
+      "mcp_server": "harness-mcp-v2",
+      "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2) plus local shell access to the package-manager CLIs being onboarded"
+    },
+    {
       "name": "approve-exempt",
       "plugin": "harness-security",
       "path": "skills/security/approve-exempt",
@@ -853,7 +873,7 @@
       "summary": "Generate AI agent templates (metadata.json, pipeline.yaml, wiki.MD)",
       "version": "1.0.0",
       "mcp_server": "harness-mcp-v2",
-      "compatibility": "No MCP server required. Generates YAML files locally."
+      "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
     }
   ]
 }

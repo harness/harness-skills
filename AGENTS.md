@@ -121,6 +121,8 @@ Plugin `harness-platform`, folder `skills/platform/`.
 | `/manage-iacm` | Terraform workspaces, drift detection, cost estimation, and approval workflows |
 | `/manage-pull-requests` | List, create, update, merge, review, and comment on Harness Code pull requests |
 | `/manage-supply-chain` | SBOM generation, artifact signing, and supply chain policy enforcement |
+| `/migrate-artifacts` | Migrate JFrog/Nexus artifact push/pull in CI pipelines to Harness Artifact Registry |
+| `/onboard-artifact-registry` | First-time AR onboarding - scope, topology, token handoff, client config, smoke test |
 
 ### Harness Security Testing & Supply Chain
 

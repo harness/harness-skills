@@ -103,7 +103,7 @@ Install in Claude Code: `/plugin install harness-database --marketplace harness/
 
 ### Harness Platform Operations
 
-Plugin `harness-platform` (9 skills), folder `skills/platform/`.
+Plugin `harness-platform` (11 skills), folder `skills/platform/`.
 Install in Claude Code: `/plugin install harness-platform --marketplace harness/harness-skills`.
 
 | Skill | Invoke in Claude Code | Description |
@@ -117,6 +117,8 @@ Install in Claude Code: `/plugin install harness-platform --marketplace harness/
 | [manage-iacm](skills/platform/manage-iacm/SKILL.md) | `/harness-platform:manage-iacm` | Terraform workspaces, drift detection, cost estimation, and approval workflows |
 | [manage-pull-requests](skills/platform/manage-pull-requests/SKILL.md) | `/harness-platform:manage-pull-requests` | List, create, update, merge, review, and comment on Harness Code pull requests |
 | [manage-supply-chain](skills/platform/manage-supply-chain/SKILL.md) | `/harness-platform:manage-supply-chain` | SBOM generation, artifact signing, and supply chain policy enforcement |
+| [migrate-artifacts](skills/platform/migrate-artifacts/SKILL.md) | `/harness-platform:migrate-artifacts` | Migrate JFrog/Nexus artifact push/pull in CI pipelines to Harness Artifact Registry |
+| [onboard-artifact-registry](skills/platform/onboard-artifact-registry/SKILL.md) | `/harness-platform:onboard-artifact-registry` | First-time AR onboarding - scope, topology, token handoff, client config, smoke test |
 
 ### Harness Security Testing & Supply Chain
 

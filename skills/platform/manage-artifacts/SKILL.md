@@ -74,6 +74,31 @@ Gather from the user:
 - Primary region with replication to secondary regions
 - Configurable sync interval (real-time, 15 minutes, hourly, daily)
 
+**Creating the registry:**
+
+Call `harness_schema(resource_type: "registry")` first to confirm the exact field names and enum
+values before sending the payload below — the shape here is illustrative, not a guarantee.
+
+```
+Call MCP tool: harness_create
+Parameters:
+  resource_type: "registry"
+  org_id: "<organization>"
+  project_id: "<project>"
+  body:
+    registry:
+      identifier: "<registry_identifier>"
+      type: "<DOCKER|HELM|MAVEN|NPM|PYTHON|...>"
+      config:
+        type: "VIRTUAL"
+        upstreamProxies: ["<upstream_registry_identifier>"]  # omit if virtual-only, no upstream
+```
+
+This is the actual delegated-creation call that
+[onboard-artifact-registry](../onboard-artifact-registry/SKILL.md) and
+[migrate-artifacts](../migrate-artifacts/SKILL.md) rely on when they hand off registry creation here
+instead of calling `harness_create` themselves.
+
 ### Step 4: Configure Security Scanning Policies
 
 Gather from the user:

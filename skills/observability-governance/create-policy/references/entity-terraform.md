@@ -57,7 +57,7 @@ input.output_changes.<output_name>.before
 input.prior_state.terraform_version
 input.prior_state.values.root_module
 
-# IACM metadata
+# IACM metadata (unverified: not in the policy-mgmt samples)
 input.iacmMetadata.account
 input.iacmMetadata.org
 input.iacmMetadata.project
@@ -76,7 +76,7 @@ input.metadata.projectMetadata.orgIdentifier
 # Top-level fields
 input.terraform_version                                          # e.g. "1.5.6"
 input.format_version                                             # e.g. "1.2"
-input.timestamp                                                  # ISO 8601
+input.timestamp                                                  # (unverified) ISO 8601
 ```
 
 ### Example 1: Enforce EC2 AMIs, instance types, and tags
@@ -327,7 +327,7 @@ input.Diff.<resource_type>.Diff[i].Subresources.<subresource_name>.PreviousMonth
 input.Diff.<resource_type>.Diff[i].Subresources.<subresource_name>.DiffMonthlyCost
 input.Diff.<resource_type>.Diff[i].Subresources.<subresource_name>.PercentageChangeMonthlyCost
 
-# IACM metadata
+# IACM metadata (unverified: not in the policy-mgmt samples)
 input.iacmMetadata.account
 input.iacmMetadata.org
 input.iacmMetadata.project
@@ -546,7 +546,7 @@ input.version                                                    # state format 
 input.serial                                                     # state serial number
 input.lineage                                                    # state lineage UUID
 
-# IACM metadata
+# IACM metadata (unverified: not in the policy-mgmt samples)
 input.iacmMetadata.account
 input.iacmMetadata.org
 input.iacmMetadata.project
@@ -744,7 +744,7 @@ deny contains msg if {
 
 ## Workspace
 
-### Package: `workspace`
+### Package: `workspaces`
 ### Root path: `input.workspace`
 ### Valid actions: `onsave`
 
@@ -765,7 +765,7 @@ input.workspace.repository_path
 input.workspace.repository_connector.identifier
 input.workspace.repository_connector.type
 input.workspace.repository_connector.spec.url
-input.workspace.provider_connector.identifier
+input.workspace.provider_connector.identifier                    # (unverified) {} in the policy-mgmt samples
 input.workspace.provider_connector.type
 input.workspace.status
 input.workspace.created
@@ -775,7 +775,7 @@ input.workspace.updated
 ### Example 1: Enforce minimum Terraform version
 
 ```rego
-package workspace
+package workspaces
 
 import rego.v1
 
@@ -788,7 +788,7 @@ deny contains msg if {
 ### Example 2: Restrict to approved connectors
 
 ```rego
-package workspace
+package workspaces
 
 import rego.v1
 
@@ -808,7 +808,7 @@ list_contains(arr, elem) if {
 ### Example 3: Restrict repository organization
 
 ```rego
-package workspace
+package workspaces
 
 import rego.v1
 

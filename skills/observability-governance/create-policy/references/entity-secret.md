@@ -4,6 +4,8 @@
 ## Root path: `input.secret` + `input.metadata`
 ## Valid actions: `onsave`
 
+No sample input in policy-mgmt for this type; call `harness_get` on a real entity or ask the user for a sample, and confirm paths with a dry run. Policy set type and action: [policy-set-types.md](policy-set-types.md).
+
 ## Schema (common fields)
 
 ```

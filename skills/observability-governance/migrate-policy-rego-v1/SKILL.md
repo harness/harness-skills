@@ -10,7 +10,7 @@ description: >-
   rego v1 migration, convert rego, upgrade policy to v1, v0 to v1 rego, import rego.v1, deny contains.
 metadata:
   author: Harness
-  version: 1.0.0
+  version: 1.0.1
   mcp-server: harness-mcp-v2
   summary: Convert existing OPA policies from Rego v0 to v1 with a dry-run parity check
 license: Apache-2.0
@@ -42,7 +42,7 @@ Read `rego`, `rego_version`, and, for a remote policy, its Git fields (connector
 - Stored `v0` (or missing) and the source already has `import rego.v1` on the line after `package`: no conversion is needed. Offer to re-save the unchanged source with `rego_version: "v1"` (Step 6).
 - Otherwise continue.
 
-Work out the entity type the policy evaluates (pipeline, featureFlag, connector, and so on). The dry run needs it. Use the policy sets that reference the policy, or the `package` line (`package pipeline` means pipeline). Ask the user if it is still unclear.
+Work out the policy set type the policy evaluates (pipeline, featureFlag, upstreamProxy, and so on). The dry run needs it. Use the policy sets that reference the policy, or the `package` line (`package pipeline` means pipeline). Valid types are listed in `policy-set-types.md` in `/create-policy`; never guess one. Ask the user if it is still unclear.
 
 ### Step 2: Inventory the v0 Patterns
 
@@ -76,9 +76,7 @@ Rules for the conversion:
 
 ### Step 4: Check Parity with a Dry Run (Optional)
 
-A dry run evaluates Rego against recent real evaluation inputs for an entity type, without saving. Run it twice with the same `type`, `action`, and entity filters, and with `identifier` set so the stored policy's permissions and defaults apply. Setting `identifier` needs edit permission on the policy.
-
-Original, with `rego_version` omitted so the stored v0 version is used:
+A dry run evaluates Rego against recent real evaluation inputs for a type, without saving. It is read-only, needs no confirmation, and is allowed when the MCP server runs with `HARNESS_READ_ONLY`. Run it twice with the same `type` and `identifier`: once with the original source, once with the converted source. Setting `identifier` needs edit permission on the policy.
 
 ```
 Call MCP tool: harness_execute
@@ -88,34 +86,12 @@ Parameters:
   org_id: "<organization>"
   project_id: "<project>"
   body:
+    rego: "<original v0 source, then the converted v1 source>"
+    type: "<policy set type from Step 1>"
     identifier: "<policy_identifier>"
-    rego: "<original v0 source>"
-    type: "<entity type>"
-    action: "<onrun or onsave, optional>"
-    entityOrgIdentifier: "<optional>"
-    entityProjectIdentifier: "<optional>"
 ```
 
-Converted, with `rego_version: "v1"`:
-
-```
-Call MCP tool: harness_execute
-Parameters:
-  resource_type: "policy"
-  action: "dry_run"
-  org_id: "<organization>"
-  project_id: "<project>"
-  body:
-    identifier: "<policy_identifier>"
-    rego: "<converted v1 source>"
-    type: "<entity type>"
-    rego_version: "v1"
-    action: "<same as the first run>"
-    entityOrgIdentifier: "<same as the first run>"
-    entityProjectIdentifier: "<same as the first run>"
-```
-
-If the converted run returns `rego_version v1 is not enabled for this account`, run it again with `rego_version` omitted. The `import rego.v1` line makes the v0 parser read v1 syntax, so the result is the same.
+Do not send `rego_version`. With `identifier` set, both runs are parsed as the stored version (v0), and the `import rego.v1` line makes the v0 parser read the converted v1 syntax. A compile error in either run comes back as `invalid rego: ...`.
 
 Compare the two responses:
 
@@ -124,7 +100,7 @@ Compare the two responses:
 3. Any difference is a semantic change. Find the conversion step that caused it and fix it, or explain it to the user, before saving.
 4. An `error` result only in the converted run is a conversion bug. An `error` in both runs is an existing problem; report it.
 
-Report parity as: verified (N entities, all identical), differences found (list them), or not verified. If `summary.total` is 0, there were no recent evaluations; say parity was not verified. If `harness_execute` rejects `dry_run` (unknown action, or a read-only server), tell the user parity was not verified by a dry run and continue to review.
+Report parity as: verified (N entities, all identical), differences found (list them), or not verified. Say whether results came from `history` or `sample_payload` (built-in samples, used when there is no history). If `summary.total` is 0, say parity was not verified. If `harness_execute` rejects `dry_run` as an unknown action, the MCP server is too old: tell the user parity was not verified by a dry run and continue to review.
 
 ### Step 5: Review with the User
 
@@ -177,7 +153,7 @@ Apply the save rule:
 4. Never send `rego_version: "v0"` together with `import rego.v1`.
 5. If the session context already says whether Rego v1 is enabled, use it and skip the attempt that would fail.
 
-Do not name the platform setting behind Rego v1. Say "Rego v1 is not enabled for this account".
+Do not name the platform setting behind Rego v1. The API message continues after `for this account` with an internal setting name; do not repeat that part. Say "Rego v1 is not enabled for this account".
 
 ### Step 7: Verify
 
@@ -225,10 +201,11 @@ Use when the user asks to migrate every v0 policy in a scope.
 - `deprecated built-in function calls in expression` — Replace the builtin using the playbook table.
 
 ### Dry Run Problems
-- Unknown action or read-only server — Dry run is not available. Report parity as not verified and continue with review.
-- Permission error with `identifier` set — The user needs edit permission on the policy. Retry without `identifier` and with `rego_version` set explicitly for both runs, or skip the dry run.
-- `summary.total` is 0 — No recent evaluations for that entity type and filter. Widen the org or project filter, or report parity as not verified.
-- Results differ between the runs — Compare the differing entity's `deny_messages`. A missing message usually means a set rule was turned into a different kind of rule, or a helper call was renamed in one place but not another.
+- Unknown action `dry_run` — The MCP server is too old. Report parity as not verified and continue with review.
+- `invalid rego: ...` on the converted run only — A conversion bug, often a compile error such as a deprecated builtin or a shadowed `input`. Fix it and run again.
+- `invalid type "..."` — Use a type from `policy-set-types.md` in `/create-policy`.
+- Permission error with `identifier` set — The user needs edit permission on the policy. Skip the dry run and report parity as not verified, or ask the user for access.
+- `summary.total` is 0 — No history and no built-in sample for that type. Report parity as not verified.
 
 ### Remote (Git) Policies
 - The update commits to the Git file. Confirm the branch and commit message first.

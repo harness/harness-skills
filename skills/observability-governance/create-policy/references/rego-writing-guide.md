@@ -3,46 +3,48 @@
 ## Workflow
 
 1. **Identify the entity type** the policy targets. Ask the user if unclear.
-2. **Identify the action** (onSave, onRun, onStep, etc.). Ask the user if unclear.
+2. **Identify the policy set type and action** from [policy-set-types.md](policy-set-types.md). Ask the user if unclear.
 3. **Read the matching entity schema** from the reference files to understand the payload structure.
 4. **Read relevant example policies** from the reference files to match the pattern. All examples are Rego v1.
 5. **Write Rego v1** with `import rego.v1` on the line after `package`, and save it with `rego_version: "v1"`. SKILL.md has the save rule, including the fallback for accounts where Rego v1 is not enabled. The only time to write v0 syntax is a small edit to an existing v0 policy (see "Editing an Existing v0 Policy" below).
 
-## Entity Types and Valid Actions
+## Entity Types, Packages, and Root Paths
 
-| Entity Type | Package Name | Root Input Path | Valid Actions |
-|---|---|---|---|
-| pipeline | `pipeline` | `input.pipeline` | onrun, onsave, onstepstart |
-| template | `template` | `input.template` | onsave |
-| service | `service` | `input.serviceEntity` | onsave, onrun |
-| environment | `environment` or `env` | `input.environmentEntity` | onsave, onrun |
-| infrastructure | `infra` | `input.infrastructureEntity` | onsave, onrun |
-| featureFlag | `fme_feature_flags` | `input.featureFlag` + `input.entityMetadata` | onsave |
-| featureFlagDefinition | `fme_feature_flags` | `input.featureFlagDefinition` + `input.entityMetadata` | onsave |
-| fmeEnvironment | `fme_environment` | `input.fmeEnvironment` + `input.entityMetadata` | onsave |
-| fmeSegment | `fme_segment` | `input.fmeSegment` + `input.entityMetadata` | onsave |
-| flag (legacy FF) | `flag` | `input.flag` | onsave |
-| connector | `connector` | `input.entity` + `input.metadata` | onsave |
-| secret | `secret` | `input.secret` + `input.metadata` | onsave |
-| variable | `variable` | `input.variable` + `input.metadata` | onsave |
-| override | `override` | `input.overrideEntity` | onsave |
-| securityTests | `securityTests` | `input[i]` (array of outputs) | onstep |
-| sbom | `sbom` | `input` (array of packages) | onstep |
-| terraformPlan | `terraform_plan` | `input.planned_values`, `input.resource_changes` | afterTerraformPlan |
-| terraformPlanCost | `terraform_plan_cost` | `input` (flat: cost fields, `input.Diff`, `input.metadata`, `input.iacmMetadata`) | afterTerraformPlan |
-| terraformState | `terraform_state` | `input.resources`, `input.outputs`, `input.metadata`, `input.iacmMetadata` | afterTerraformPlan, afterTerraformApply |
-| workspace | `workspace` | `input.workspace` | onsave |
-| gitopsApplication | `gitopsApplication` | `input.gitopsApplication` | onsave, onsync |
-| repository | `repository` | `input` (flat structure, no wrapper key) | onsave |
-| serviceAccount | `serviceAccount` | `input.serviceAccount` + `input.metadata` | onsave |
-| apiKey | `apiKey` | `input.apiKey` + `input.metadata` | onsave |
-| token | `token` | `input.token` + `input.metadata` | onsave |
-| dbSql | `db_sql` | `input.dbInstance`, `input.dbSchema`, `input.sqlStatements` | onsave |
-| upstreamProxy | `firewall` | `input` (array of packages) | onEvaluation |
+Policy set types and allowed actions are in [policy-set-types.md](policy-set-types.md). Take both from there; never guess. Package names below follow the official policy-mgmt examples; use them. Firewall and SBOM policies must also keep their fixed output rules.
+
+| Policy set type | Package Name | Root Input Path |
+|---|---|---|
+| pipeline | `pipeline` | `input.pipeline` |
+| template | `template` | `input.template` |
+| service | `service` | `input.serviceEntity` |
+| environment | `environment` | `input.environmentEntity` |
+| infrastructure | `infra` | `input.infrastructureEntity` |
+| featureFlag | `fme_feature_flags` | `input.featureFlag` + `input.entityMetadata` + `input.context` |
+| featureFlagDefinition | `fme_feature_flag_definitions` | `input.featureFlagDefinition` + `input.entityMetadata` + `input.context` |
+| fmeEnvironment | `fme_environments` | `input.fmeEnvironment` + `input.entityMetadata` + `input.context` |
+| fmeSegment | `fme_segments` | `input.fmeSegment` + `input.entityMetadata` + `input.context` |
+| fmeSegmentDefinition | `fme_segment_definitions` | `input.fmeSegmentDefinition` + `input.entityMetadata` + `input.context` |
+| flag (legacy FF) | `feature_flags` | `input.flag` + `input.metadata` |
+| connector | `connector` | `input.entity` + `input.metadata` |
+| secret | `secret` | `input.secret` + `input.metadata` |
+| variable | `variable` | `input.variable` + `input.metadata` |
+| override | `override` | `input.overrideEntity` |
+| securityTests | `securityTests` | `input[i]` (array of outputs) |
+| sbom | `sbom` | `input` (array of packages); outputs `deny_list_violations` and `allow_list_violations` |
+| terraformPlan | `terraform_plan` | `input.planned_values`, `input.resource_changes` |
+| terraformPlanCost | `terraform_plan_cost` | `input` (flat: cost fields, `input.Diff`, `input.metadata`) |
+| terraformState | `terraform_state` | `input.resources`, `input.outputs` |
+| workspace | `workspaces` | `input.workspace` |
+| gitopsApplication | `gitopsApplication` | `input.gitopsApplication` + `input.metadata` |
+| repository | `repository` | `input` (flat structure, no wrapper key; no policy-mgmt sample) |
+| custom (DB DevOps) | `db_sql` | `input.dbInstance`, `input.dbSchema`, `input.sqlStatements` |
+| upstreamProxy | `upstreamFirewall` | `input` (array of packages); `deny` built from `violations` |
+
+Other types (activity, release, arVersion, idpEntity, and more) are covered in [policy-set-types.md](policy-set-types.md).
 
 ## Metadata Object
 
-Every evaluation includes `input.metadata` (or `metadata` at root level) with:
+Many entity types include `input.metadata` (check the entity reference). When present it has:
 
 ```json
 {

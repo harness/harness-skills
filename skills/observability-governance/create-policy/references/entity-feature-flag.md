@@ -1,13 +1,19 @@
 # Feature Flag / FME Policies
 
 ## Entity Types Covered
-- `featureFlag` — FME feature flags (package: `fme_feature_flags`)
-- `featureFlagDefinition` — FME feature flag definitions (package: `fme_feature_flags`)
-- `fmeEnvironment` — FME environments (package: `fme_environment`)
-- `fmeSegment` — FME segments (package: `fme_segment`)
-- `flag` — Legacy feature flags (package: `flag`)
 
-## Valid actions: `onsave` (all FME types)
+Package names follow the official policy-mgmt examples.
+
+- `featureFlag` — FME feature flags (package: `fme_feature_flags`)
+- `featureFlagDefinition` — FME feature flag definitions (package: `fme_feature_flag_definitions`)
+- `fmeEnvironment` — FME environments (package: `fme_environments`)
+- `fmeSegment` — FME segments (package: `fme_segments`)
+- `fmeSegmentDefinition` — FME segment definitions (package: `fme_segment_definitions`)
+- `flag` — Legacy feature flags (package: `feature_flags`)
+
+All of these use action `onsave`. FME experiments (`experiment`) and metrics (`metric`) are in [policy-set-types.md](policy-set-types.md).
+
+Fields marked `(unverified)` are not in the policy-mgmt sample inputs. Confirm them with a dry run before a policy depends on them.
 
 ---
 
@@ -16,33 +22,31 @@
 ```
 input.featureFlag.id
 input.featureFlag.name
-input.featureFlag.trafficTypeName
-input.featureFlag.status                    # "ACTIVE", "ARCHIVED", etc.
 input.featureFlag.description
-input.featureFlag.keyMetrics[i]
-input.featureFlag.supportingMetrics[i]
-input.featureFlag.rolloutStatusName
-input.featureFlag.pendingChangeRequests
-input.featureFlag.hasPendingStatusChange
-input.featureFlag.tags[i]                   # array of strings like "owner:alice@example.com"
-input.featureFlag.lastTrafficDate
-input.featureFlag.governanceType            # "fmeFeatureFlag"
+input.featureFlag.tags[i]                   # array of strings, e.g. "owner:alice@example.com"
+input.featureFlag.status                    # (unverified) "ACTIVE", "ARCHIVED", etc.
+input.featureFlag.lastTrafficDate           # (unverified) RFC 3339 timestamp
 
+# Context sent with every FME type
+input.context.pipelineExecution.pipelineIdentifier
+input.context.pipelineExecution.executionId
+input.context.featureFlagDefinitions[i].environment.name    # featureFlag only: the flag's definitions
+input.context.featureFlagDefinitions[i].environment.type
+input.context.featureFlagDefinitions[i].status
+input.context.featureFlagDefinitions[i].killed
+input.context.featureFlagDefinitions[i].treatments[j]
+
+# Entity metadata sent with every FME type
 input.entityMetadata.actor.type             # "user"
 input.entityMetadata.actor.id
-input.entityMetadata.actor.name
-input.entityMetadata.account.accountId
-input.entityMetadata.account.harnessUrl
-input.entityMetadata.account.organizationId
+input.entityMetadata.project.id
 input.entityMetadata.trafficType.id
 input.entityMetadata.trafficType.name
-input.entityMetadata.trafficType.projectId
-input.entityMetadata.project.id
 input.entityMetadata.owners[i].id
 input.entityMetadata.owners[i].ownerType    # "team", "user"
 input.entityMetadata.owners[i].ownerId
-input.entityMetadata.owners[i].ownerName
-input.entityMetadata.changeTrigger          # "update", "create"
+input.entityMetadata.owners[i].ownerName    # optional; read with object.get
+input.entityMetadata.changeTrigger          # "create" or "update" in samples; examples also check "delete" and "archive"
 ```
 
 ## Example 1: Naming convention enforcement
@@ -137,54 +141,79 @@ deny contains msg if {
 
 ## featureFlagDefinition Schema
 
+A definition is a flag's configuration in one environment.
+
 ```
+input.featureFlagDefinition.id
 input.featureFlagDefinition.name
-input.featureFlagDefinition.description
-input.featureFlagDefinition.treatments[i].name        # "ON", "OFF"
+input.featureFlagDefinition.environment.name          # e.g. "production"
+input.featureFlagDefinition.environment.type
+input.featureFlagDefinition.status
+input.featureFlagDefinition.killed                    # boolean
+input.featureFlagDefinition.trafficAllocation         # number
+input.featureFlagDefinition.treatments[i].name        # e.g. "on", "off"
 input.featureFlagDefinition.treatments[i].description
-input.featureFlagDefinition.definition
-input.featureFlagDefinition.defaultTreatment           # "OFF"
-input.featureFlagDefinition.governanceType             # "fmeFeatureFlagDefinition"
+input.featureFlagDefinition.treatments[i].defaultTreatment   # boolean, true on the default treatment
+input.featureFlagDefinition.treatments[i].baseline           # boolean
+input.featureFlagDefinition.defaultAllocation[i].treatment
+input.featureFlagDefinition.defaultAllocation[i].size
+input.featureFlagDefinition.definition                # targeting rules
+input.featureFlagDefinition.dependents
+input.context.pipelineExecution
+input.entityMetadata                                   # same structure as featureFlag
 ```
+
+There is no top-level `defaultTreatment` or `environmentName`. Use `treatments[i].defaultTreatment` and `environment.name`.
 
 ## Example 4: Definition validation
 
-**Scenario:** Feature flag definitions must have at least 2 treatments (ON/OFF), each with descriptions, default must be OFF.
+**Scenario:** Definitions need `on` and `off` treatments with descriptions, and `off` must be the default. Source: policy-mgmt `examples/fme-feature-flag-definition-validation`.
 
 ```rego
-package fme_feature_flags
+package fme_feature_flag_definitions
 
 import rego.v1
 
+# Deny feature flag definitions without at least 2 treatments
 deny contains msg if {
 	count(input.featureFlagDefinition.treatments) < 2
-	msg := sprintf("Feature Flag Definition '%s' must have at least 2 treatments", [input.featureFlagDefinition.name])
+	msg := sprintf("FME Feature Flag Definition '%s' must have at least 2 treatments", [input.featureFlagDefinition.name])
 }
 
+# Deny feature flag definitions without 'on' treatment
 deny contains msg if {
-	not has_treatment("ON")
-	msg := sprintf("Feature Flag Definition '%s' must have an 'ON' treatment", [input.featureFlagDefinition.name])
+	not has_treatment("on")
+	msg := sprintf("FME Feature Flag Definition '%s' must have an 'on' treatment", [input.featureFlagDefinition.name])
 }
 
+# Deny feature flag definitions without 'off' treatment
 deny contains msg if {
-	not has_treatment("OFF")
-	msg := sprintf("Feature Flag Definition '%s' must have an 'OFF' treatment", [input.featureFlagDefinition.name])
+	not has_treatment("off")
+	msg := sprintf("FME Feature Flag Definition '%s' must have an 'off' treatment", [input.featureFlagDefinition.name])
 }
 
-deny contains msg if {
-	input.featureFlagDefinition.defaultTreatment != "OFF"
-	msg := sprintf("Feature Flag Definition '%s' default treatment must be 'OFF', got '%s'", [input.featureFlagDefinition.name, input.featureFlagDefinition.defaultTreatment])
+# Helper to check if a treatment exists
+has_treatment(treatment_name) if {
+	some i
+	input.featureFlagDefinition.treatments[i].name == treatment_name
 }
 
+# Deny treatments with empty or missing descriptions
 deny contains msg if {
 	some i
 	treatment := input.featureFlagDefinition.treatments[i]
-	treatment.description == ""
-	msg := sprintf("Feature Flag Definition '%s' treatment '%s' must have a description", [input.featureFlagDefinition.name, treatment.name])
+	description := object.get(treatment, "description", "")
+	description == ""
+	msg := sprintf("FME Feature Flag Definition '%s' treatment '%s' must have a non-empty description", [input.featureFlagDefinition.name, treatment.name])
 }
 
-has_treatment(name) if {
-	input.featureFlagDefinition.treatments[_].name == name
+# Deny feature flag definitions where default treatment is not 'off'
+deny contains msg if {
+	some i
+	treatment := input.featureFlagDefinition.treatments[i]
+	treatment.defaultTreatment == true
+	treatment.name != "off"
+	msg := sprintf("FME Feature Flag Definition '%s' must have 'off' as the default treatment, but '%s' is set as default", [input.featureFlagDefinition.name, treatment.name])
 }
 ```
 
@@ -195,18 +224,21 @@ has_treatment(name) if {
 ```
 input.fmeEnvironment.id
 input.fmeEnvironment.name
-input.fmeEnvironment.status
-input.fmeEnvironment.environmentType
-input.fmeEnvironment.changeSettings
-input.fmeEnvironment.pipelineSettings
-input.fmeEnvironment.tags[i]
+input.fmeEnvironment.environmentType                         # e.g. "production"
+input.fmeEnvironment.changeSettings.areApprovalsRequired     # boolean
+input.fmeEnvironment.changeSettings.areApproversRestricted   # boolean
+input.fmeEnvironment.changeSettings.areKillsAllowedWithoutApproval
+input.fmeEnvironment.changeSettings.approvers[i].id
+input.fmeEnvironment.changeSettings.approvers[i].type
+input.fmeEnvironment.changeSettings.approvalsSkippableBy[i]
+input.context.pipelineExecution
 input.entityMetadata                        # same structure as featureFlag
 ```
 
 ## Example 5: FME environment naming
 
 ```rego
-package fme_environment
+package fme_environments
 
 import rego.v1
 
@@ -218,29 +250,82 @@ deny contains msg if {
 
 ---
 
-## Legacy Flag Schema
+## fmeSegment Schema
 
 ```
-input.flag.name
+input.fmeSegment.id
+input.fmeSegment.name
+input.fmeSegment.description
+input.fmeSegment.segmentType                # e.g. "standard_segment"
+input.fmeSegment.status
+input.fmeSegment.tags[i]
+input.fmeSegment.trafficType.id
+input.fmeSegment.trafficType.name
+input.context.pipelineExecution
+input.entityMetadata                        # same structure as featureFlag
+```
+
+## fmeSegmentDefinition Schema
+
+A segment definition is a segment's configuration in one environment.
+
+```
+input.fmeSegmentDefinition.id
+input.fmeSegmentDefinition.name
+input.fmeSegmentDefinition.description
+input.fmeSegmentDefinition.environment.name
+input.fmeSegmentDefinition.environment.type
+input.fmeSegmentDefinition.segmentType
+input.fmeSegmentDefinition.status
+input.fmeSegmentDefinition.trafficType.name
+input.fmeSegmentDefinition.currentKeyCount
+input.fmeSegmentDefinition.addingKeyCount
+input.fmeSegmentDefinition.excludedKeys
+input.fmeSegmentDefinition.excludedSegments[i].name
+input.fmeSegmentDefinition.excludedSegments[i].type
+input.fmeSegmentDefinition.definition[i].condition.combiner
+input.fmeSegmentDefinition.definition[i].condition.matchers
+input.context.pipelineExecution
+input.entityMetadata                        # same structure as featureFlag
+```
+
+Official examples: `fme-segment-naming`, `fme-segment-definition-validation`, and `fme-segment-definition-exclude-high-priority` in policy-mgmt `examples/`.
+
+---
+
+## Legacy Flag Schema
+
+`envProperties` is an **array** with one entry per environment.
+
+```
 input.flag.identifier
+input.flag.name
+input.flag.description
 input.flag.kind                            # "boolean", "multivariate"
+input.flag.owner[i]                        # owner emails
+input.flag.tags[i]
+input.flag.project
 input.flag.variations[i].identifier
 input.flag.variations[i].name
 input.flag.variations[i].value
 input.flag.defaultOnVariation
 input.flag.defaultOffVariation
-input.flag.envProperties.state             # "on", "off"
-input.flag.envProperties.rules[i]
-input.flag.envProperties.environment
-input.flag.envProperties.pipelineConfigured
-input.flag.envProperties.pipelineDetails.pipelineIdentifier
-input.flag.services[i]
+input.flag.envProperties[i].environment    # e.g. "production"
+input.flag.envProperties[i].state          # "on", "off"
+input.flag.envProperties[i].rules[j]
+input.flag.envProperties[i].defaultServe.variation
+input.flag.envProperties[i].offVariation
+input.flag.services[i].identifier
+input.flag.services[i].name
+input.metadata.action                      # e.g. "oncreate"
+input.metadata.user.email
+input.metadata.userGroups[i]
 ```
 
 ## Example 6: Legacy flag defaults
 
 ```rego
-package flag
+package feature_flags
 
 import rego.v1
 
@@ -345,49 +430,7 @@ deny contains msg if {
 
 ---
 
-## Example 11: Require default treatment to be OFF (FME Definition)
-
-**Scenario:** Feature flag definitions must have "off" as the default treatment.
-
-```rego
-package fme_feature_flag_definitions
-
-import rego.v1
-
-deny contains msg if {
-  input.entityMetadata.changeTrigger != "delete"
-  some i
-  input.featureFlagDefinition.treatments[i].defaultTreatment == true
-  input.featureFlagDefinition.treatments[i].name != "off"
-  msg := sprintf(
-    "Feature flag '%s' in '%s' must have 'off' as the default treatment",
-    [input.featureFlagDefinition.name, input.featureFlagDefinition.environmentName]
-  )
-}
-```
-
-## Example 12: Require flag sets in Production (FME Definition)
-
-**Scenario:** Feature flag definitions in Production must belong to at least one flag set.
-
-```rego
-package fme_feature_flag_definitions
-
-import rego.v1
-
-deny contains msg if {
-  input.featureFlagDefinition.environmentName == "Production"
-  count(input.featureFlagDefinition.flagSets) == 0
-  msg := sprintf(
-    "Feature flag '%s' in Production must belong to at least one flag set",
-    [input.featureFlagDefinition.name]
-  )
-}
-```
-
----
-
-## Example 13: Production/stage sync check (Legacy)
+## Example 11: Production/stage sync check (Legacy)
 
 **Scenario:** A flag cannot be enabled in production if it is disabled in stage.
 
@@ -407,7 +450,7 @@ deny contains msg if {
 }
 ```
 
-## Example 14: Boolean type enforcement (Legacy)
+## Example 12: Boolean type enforcement (Legacy)
 
 **Scenario:** Flags must be of boolean type only.
 
@@ -422,7 +465,7 @@ deny contains msg if {
 }
 ```
 
-## Example 15: Jira ticket naming (Legacy)
+## Example 13: Jira ticket naming (Legacy)
 
 **Scenario:** Flag names must contain a Jira ticket number.
 
@@ -439,24 +482,68 @@ deny contains msg if {
 
 ## Sample featureFlag JSON
 
+From policy-mgmt `examples/fme-feature-flag-required-tags`, trimmed: arrays cut to the first element.
+
 ```json
 {
   "featureFlag": {
-    "id": "5f8d9a1b2c3d4e5f6a7b8c9d",
-    "name": "ff_user_authentication_v2",
-    "trafficTypeName": "user",
-    "status": "ACTIVE",
-    "description": "Enable new authentication flow",
-    "tags": ["authentication", "security"],
-    "governanceType": "fmeFeatureFlag"
+    "id": "5f8d9a1b2c3d4e5f6a7b8c9e",
+    "name": "ff_new_dashboard_ui",
+    "description": "Enable the redesigned dashboard interface",
+    "tags": [
+      "owner:alice@example.com"
+    ]
+  },
+  "context": {
+    "pipelineExecution": {
+      "pipelineIdentifier": "fme_change_pipeline",
+      "executionId": "exec_01HXYZABCDEFGHJKLMNPQRST"
+    },
+    "featureFlagDefinitions": [
+      {
+        "defaultAllocation": [
+          {
+            "size": 100,
+            "treatment": "off"
+          }
+        ],
+        "dependents": [],
+        "environment": {
+          "name": "production",
+          "type": "production"
+        },
+        "killed": false,
+        "status": "active",
+        "trafficAllocation": 100,
+        "treatments": [
+          {
+            "description": "Enable redesigned dashboard",
+            "name": "on"
+          }
+        ]
+      }
+    ]
   },
   "entityMetadata": {
-    "actor": { "type": "user", "id": "user_001", "name": "Developer" },
-    "account": { "accountId": "harness_acc_xyz789" },
+    "actor": {
+      "id": "user_alice_001",
+      "type": "user"
+    },
+    "changeTrigger": "update",
     "owners": [
-      { "ownerType": "team", "ownerId": "team_platform", "ownerName": "Platform Engineering" }
+      {
+        "id": "_project_all_users",
+        "ownerId": "_project_all_users",
+        "ownerType": "team"
+      }
     ],
-    "changeTrigger": "update"
+    "project": {
+      "id": "ws_frontend_001"
+    },
+    "trafficType": {
+      "id": "tt_user_001",
+      "name": "user"
+    }
   }
 }
 ```

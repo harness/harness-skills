@@ -18,6 +18,15 @@ input[i].packageOriginatorName             # supplier, e.g. "Organization: Red H
 input[i].filterTags[j]                     # image layer tags, e.g. ["BASE", "APP", "DISTRO"]
 ```
 
+## Output Contract
+
+SBOM enforcement does not read `deny`. Every official SBOM policy defines two outputs:
+
+- `deny_list_violations`: entries of `{"type": "deny", "rule": <rule>, "violations": [<package uuid>, ...]}`.
+- `allow_list_violations`: entries of `{"type": "allow", "rule": <rules>, "violations": [<package uuid>, ...]}`.
+
+Both keys must exist even when a policy uses only one list; define the unused one as `[]`. Keep the `#### DO NOT CHANGE THE FOLLOWING SCRIPT ####` block of the official policies and edit only the lists above it.
+
 ## Deny List Pattern
 
 The standard SBOM policy uses configurable deny/allow lists with operators:
@@ -183,6 +192,22 @@ allow_list := {
   ],
   "purls": [],
   "suppliers": [],
+}
+
+# No deny rules, but the key must exist for the evaluator.
+deny_list_violations := []
+
+allow_list_violations contains violations if {
+  allow_rules_licenses := object.get(allow_list, "licenses", [])
+  count(allow_rules_licenses) > 0
+  violations := [x |
+    x := {
+      "type": "allow",
+      "rule": allow_rules_licenses,
+      "violations": allow_rules_licenses_violations(allow_rules_licenses),
+    }
+  ]
+  count(violations) > 0
 }
 
 allow_rules_licenses_violations(rules) := violating_packages if {

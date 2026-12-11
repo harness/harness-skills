@@ -31,8 +31,12 @@ input[i].outcome.issues[j].severityCode          # "Critical", "High", "Medium",
 input[i].outcome.issues[j].occurrences[k]        # array
 input[i].outcome.issues[j].details.referenceIdentifiers[l].id    # e.g. "CVE-2023-12345"
 input[i].outcome.issues[j].details.referenceIdentifiers[l].type  # "cve", "cwe"
-input[i].outcome.issues[j].details.epss.score
-input[i].outcome.issues[j].details.epss.percentile
+input[i].outcome.issues[j].details.epss            # number 0-1, e.g. 0.05; null when unknown
+input[i].outcome.issues[j].details.epssPercentile  # number 0-1, e.g. 0.81533
+input[i].outcome.issues[j].severity              # numeric score
+input[i].outcome.issues[j].issueType
+input[i].outcome.issues[j].numOccurrences
+input[i].outcome.issues[j].created               # epoch timestamp
 input[i].outcome.issues[j].reachability          # "reachable", "not_reachable", "unknown"
 ```
 
@@ -190,9 +194,9 @@ deny contains msg if {
     some i, j
     input[i].name == "securityTestData"
     issue := input[i].outcome.issues[j]
-    issue.details.epss.score != null
-    round_off(issue.details.epss.score) > epss_threshold
-    round_off(issue.details.epss.percentile) > epss_percentile_threshold
+    issue.details.epss != null
+    round_off(issue.details.epss) > epss_threshold
+    round_off(issue.details.epssPercentile) > epss_percentile_threshold
   }
   issue_count := count(unique_issue_ids)
   issue_count > max_issues

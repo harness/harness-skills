@@ -2,7 +2,7 @@
 
 ## Package: `db_sql`
 ## Root path: `input.dbInstance`, `input.dbSchema`, `input.sqlStatements`
-## Valid actions: `onsave`
+## Policy set: type `custom`, action `onstep` (DB DevOps evaluates SQL during a pipeline step)
 
 ## Input Schema
 

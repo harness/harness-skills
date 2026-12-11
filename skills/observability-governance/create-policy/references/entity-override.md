@@ -6,6 +6,8 @@
 
 ## Schema
 
+The policy-mgmt samples contain only `configFiles` and `variables`. The identity fields and `manifests` are (unverified); confirm them with a dry run.
+
 ```
 input.overrideEntity.identifier
 input.overrideEntity.name
@@ -23,6 +25,7 @@ input.overrideEntity.configFiles[i].configFile.spec.store.spec.branch
 input.overrideEntity.variables[i].name
 input.overrideEntity.variables[i].type                       # "String"
 input.overrideEntity.variables[i].value
+input.overrideEntity.variables[i].required                   # boolean
 
 input.overrideEntity.manifests[i].manifest.identifier
 input.overrideEntity.manifests[i].manifest.type              # "Values"

@@ -38,8 +38,7 @@ The standard SBOM policy uses configurable deny/allow lists with operators:
 ```rego
 package sbom
 
-import future.keywords.if
-import future.keywords.in
+import rego.v1
 
 deny_list := fill_default_deny_rules([
   {
@@ -62,7 +61,7 @@ allow_list := {
   "suppliers": [],
 }
 
-deny_list_violations[violations] {
+deny_list_violations contains violations if {
   some deny_rule in deny_list
   violations := [x |
     x := {
@@ -121,7 +120,7 @@ semver_compare(a, ">=<=", b) if {
   semver.compare(a, ys[1]) <= 0
 }
 
-version_to_semver(version) = output if {
+version_to_semver(version) := output if {
     parts := split(version, "-")
     numeric := parts[0]
     numParts := split(numeric, ".")
@@ -131,7 +130,7 @@ version_to_semver(version) = output if {
     output := with_remainder(normalized, remainder)
 }
 
-version_to_semver(version) = output if {
+version_to_semver(version) := output if {
     parts := split(version, "-")
     numeric := parts[0]
     numParts := split(numeric, ".")
@@ -141,7 +140,7 @@ version_to_semver(version) = output if {
     output := with_remainder(normalized, remainder)
 }
 
-version_to_semver(version) = output if {
+version_to_semver(version) := output if {
     parts := split(version, "-")
     numeric := parts[0]
     numParts := split(numeric, ".")
@@ -150,10 +149,10 @@ version_to_semver(version) = output if {
     output := with_remainder(numeric, remainder)
 }
 
-version_to_semver(version) = output if { version == null; output := null }
+version_to_semver(version) := output if { version == null; output := null }
 
-with_remainder(base, remainder) = concat("-", array.concat([base], remainder)) if count(remainder) > 0
-with_remainder(base, remainder) = base if count(remainder) == 0
+with_remainder(base, remainder) := concat("-", array.concat([base], remainder)) if count(remainder) > 0
+with_remainder(base, remainder) := base if count(remainder) == 0
 
 fill_default_deny_rules(obj) := list if {
   defaults := {
@@ -174,8 +173,7 @@ fill_default_deny_rules(obj) := list if {
 ```rego
 package sbom
 
-import future.keywords.if
-import future.keywords.in
+import rego.v1
 
 allow_list := {
   "licenses": [

@@ -142,7 +142,7 @@ Install in Claude Code: `/plugin install harness-security --marketplace harness/
 
 ### Harness Observability & Governance
 
-Plugin `harness-observability-governance` (19 skills), folder `skills/observability-governance/`.
+Plugin `harness-observability-governance` (20 skills), folder `skills/observability-governance/`.
 Install in Claude Code: `/plugin install harness-observability-governance --marketplace harness/harness-skills`.
 
 | Skill | Invoke in Claude Code | Description |
@@ -153,13 +153,14 @@ Install in Claude Code: `/plugin install harness-observability-governance --mark
 | [chaos-code-risk-scan](skills/observability-governance/chaos-code-risk-scan/SKILL.md) | `/harness-observability-governance:chaos-code-risk-scan` | Scan a code repository for chaos-provable resilience risks and report them as a risk scan |
 | [chaos-dr-test](skills/observability-governance/chaos-dr-test/SKILL.md) | `/harness-observability-governance:chaos-dr-test` | Create and edit DR Test pipelines with chaos steps |
 | [chaos-experiment](skills/observability-governance/chaos-experiment/SKILL.md) | `/harness-observability-governance:chaos-experiment` | Create, edit, and reference chaos experiments (faults, probes, actions) |
-| [create-policy](skills/observability-governance/create-policy/SKILL.md) | `/harness-observability-governance:create-policy` | Create OPA policies in Rego v1 or v0 based on the account flag |
+| [create-policy](skills/observability-governance/create-policy/SKILL.md) | `/harness-observability-governance:create-policy` | Create OPA policies in Rego v1, falling back to v0 storage when v1 is not enabled |
 | [deployment-readiness](skills/observability-governance/deployment-readiness/SKILL.md) | `/harness-observability-governance:deployment-readiness` | Pre-deployment readiness checks, environment drift, and canary decisions |
 | [dora-metrics](skills/observability-governance/dora-metrics/SKILL.md) | `/harness-observability-governance:dora-metrics` | DORA metrics and engineering performance reports |
 | [gitops-status](skills/observability-governance/gitops-status/SKILL.md) | `/harness-observability-governance:gitops-status` | GitOps application health, sync status, and pod logs |
 | [incident-response](skills/observability-governance/incident-response/SKILL.md) | `/harness-observability-governance:incident-response` | Deployment-incident correlation, blast radius analysis, and postmortems |
 | [manage-idp](skills/observability-governance/manage-idp/SKILL.md) | `/harness-observability-governance:manage-idp` | Service catalog, self-service workflows, documentation, and developer onboarding (IDP) |
 | [manage-slos](skills/observability-governance/manage-slos/SKILL.md) | `/harness-observability-governance:manage-slos` | SLO definition, error budgets, incident detection, and operational runbooks |
+| [migrate-policy-rego-v1](skills/observability-governance/migrate-policy-rego-v1/SKILL.md) | `/harness-observability-governance:migrate-policy-rego-v1` | Convert existing OPA policies from Rego v0 to v1 with a dry-run parity check |
 | [optimize-pipeline](skills/observability-governance/optimize-pipeline/SKILL.md) | `/harness-observability-governance:optimize-pipeline` | Pipeline speed optimization, parallel testing, caching, and monorepo builds |
 | [pr-analysis](skills/observability-governance/pr-analysis/SKILL.md) | `/harness-observability-governance:pr-analysis` | PR pipeline impact, security review, and PR-to-production tracking |
 | [scorecard-review](skills/observability-governance/scorecard-review/SKILL.md) | `/harness-observability-governance:scorecard-review` | IDP scorecards and service maturity review |

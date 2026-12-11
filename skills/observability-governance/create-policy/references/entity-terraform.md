@@ -84,23 +84,25 @@ input.timestamp                                                  # ISO 8601
 ```rego
 package terraform_plan
 
-allowed_amis = ["ami-0aa7d40eeae50c9a9"]
-allowed_instance_types = ["t2.nano", "t2.micro"]
-required_tags = ["Name", "Team"]
+import rego.v1
 
-deny[sprintf("%s: ami %s is not allowed", [r.address, r.values.ami])] {
+allowed_amis := ["ami-0aa7d40eeae50c9a9"]
+allowed_instance_types := ["t2.nano", "t2.micro"]
+required_tags := ["Name", "Team"]
+
+deny contains sprintf("%s: ami %s is not allowed", [r.address, r.values.ami]) if {
 	r = input.planned_values.root_module.resources[_]
 	r.type == "aws_instance"
 	not array_contains(allowed_amis, r.values.ami)
 }
 
-deny[sprintf("%s: instance type %s is not allowed", [r.address, r.values.instance_type])] {
+deny contains sprintf("%s: instance type %s is not allowed", [r.address, r.values.instance_type]) if {
 	r = input.planned_values.root_module.resources[_]
 	r.type == "aws_instance"
 	not array_contains(allowed_instance_types, r.values.instance_type)
 }
 
-deny[sprintf("%s: missing required tag '%s'", [r.address, required_tag])] {
+deny contains sprintf("%s: missing required tag '%s'", [r.address, required_tag]) if {
 	r = input.planned_values.root_module.resources[_]
 	r.type == "aws_instance"
 	existing_tags := [key | r.values.tags[key]]
@@ -108,7 +110,7 @@ deny[sprintf("%s: missing required tag '%s'", [r.address, required_tag])] {
 	not array_contains(existing_tags, required_tag)
 }
 
-array_contains(arr, elem) {
+array_contains(arr, elem) if {
 	arr[_] = elem
 }
 ```
@@ -118,7 +120,9 @@ array_contains(arr, elem) {
 ```rego
 package terraform_plan
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	rc := input.resource_changes[_]
 	rc.change.actions[_] == "delete"
 	msg := sprintf("Deleting resource '%s' of type '%s' is not allowed", [rc.address, rc.type])
@@ -130,15 +134,17 @@ deny[msg] {
 ```rego
 package terraform_plan
 
-allowed_regions = ["us-east-1", "us-west-2"]
+import rego.v1
 
-deny[msg] {
+allowed_regions := ["us-east-1", "us-west-2"]
+
+deny contains msg if {
 	region := input.configuration.provider_config.aws.expressions.region.constant_value
 	not array_contains(allowed_regions, region)
 	msg := sprintf("AWS region '%s' is not allowed. Allowed: %v", [region, allowed_regions])
 }
 
-array_contains(arr, elem) {
+array_contains(arr, elem) if {
 	arr[_] = elem
 }
 ```
@@ -148,7 +154,9 @@ array_contains(arr, elem) {
 ```rego
 package terraform_plan
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	semver.compare(input.terraform_version, "1.5.0") < 0
 	msg := sprintf("Terraform version %s is below minimum required 1.5.0", [input.terraform_version])
 }
@@ -159,16 +167,18 @@ deny[msg] {
 ```rego
 package terraform_plan
 
-forbidden_resource_types = ["aws_iam_user", "aws_iam_access_key"]
+import rego.v1
 
-deny[msg] {
+forbidden_resource_types := ["aws_iam_user", "aws_iam_access_key"]
+
+deny contains msg if {
 	rc := input.resource_changes[_]
 	rc.change.actions[_] == "create"
 	array_contains(forbidden_resource_types, rc.type)
 	msg := sprintf("Creating resource type '%s' is not allowed (%s)", [rc.type, rc.address])
 }
 
-array_contains(arr, elem) {
+array_contains(arr, elem) if {
 	arr[_] = elem
 }
 ```
@@ -341,7 +351,9 @@ input.metadata.projectMetadata.orgIdentifier
 ```rego
 package terraform_plan_cost
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   to_number(input.TotalMonthlyCost) > 100
   msg := sprintf("Total monthly cost $%s exceeds the $100 budget", [input.TotalMonthlyCost])
 }
@@ -352,7 +364,9 @@ deny[msg] {
 ```rego
 package terraform_plan_cost
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.PercentageChangeTotalMonthlyCost > 10
   msg := sprintf("Cost increase of %.1f%% exceeds the 10%% threshold", [input.PercentageChangeTotalMonthlyCost])
 }
@@ -363,9 +377,11 @@ deny[msg] {
 ```rego
 package terraform_plan_cost
 
-max_cost_per_type = 50
+import rego.v1
 
-deny[msg] {
+max_cost_per_type := 50
+
+deny contains msg if {
   cost_info := input.Diff[resource_type]
   to_number(cost_info.CurrentMonthlyCost) > max_cost_per_type
   msg := sprintf("Resource type '%s' monthly cost $%s exceeds $%d limit", [resource_type, cost_info.CurrentMonthlyCost, max_cost_per_type])
@@ -377,16 +393,18 @@ deny[msg] {
 ```rego
 package terraform_plan_cost
 
-restricted_types = ["aws_instance", "aws_rds_cluster"]
+import rego.v1
 
-deny[msg] {
+restricted_types := ["aws_instance", "aws_rds_cluster"]
+
+deny contains msg if {
   cost_info := input.Diff[resource_type]
   array_contains(restricted_types, resource_type)
   to_number(cost_info.DiffMonthlyCost) > 0
   msg := sprintf("Cost increase of $%s for restricted resource type '%s' requires approval", [cost_info.DiffMonthlyCost, resource_type])
 }
 
-array_contains(arr, elem) {
+array_contains(arr, elem) if {
   arr[_] = elem
 }
 ```
@@ -550,9 +568,11 @@ input.metadata.projectMetadata.orgIdentifier
 ```rego
 package terraform_state
 
-allowed_amis = ["ami-0aa7d40eeae50c9a9"]
+import rego.v1
 
-deny[msg] {
+allowed_amis := ["ami-0aa7d40eeae50c9a9"]
+
+deny contains msg if {
   r = input.resources[_]
   r.type == "aws_instance"
   instance = r.instances[_]
@@ -560,7 +580,7 @@ deny[msg] {
   msg := sprintf("Instance '%s' uses disallowed AMI '%s'", [r.name, instance.attributes.ami])
 }
 
-array_contains(arr, elem) {
+array_contains(arr, elem) if {
   arr[_] = elem
 }
 ```
@@ -570,7 +590,9 @@ array_contains(arr, elem) {
 ```rego
 package terraform_state
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   r = input.resources[_]
   r.type == "aws_instance"
   instance = r.instances[_]
@@ -585,7 +607,9 @@ deny[msg] {
 ```rego
 package terraform_state
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   r = input.resources[_]
   r.type == "aws_instance"
   instance = r.instances[_]
@@ -599,7 +623,9 @@ deny[msg] {
 ```rego
 package terraform_state
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   r = input.resources[_]
   r.type == "aws_s3_bucket"
   instance = r.instances[_]
@@ -607,7 +633,7 @@ deny[msg] {
   msg := sprintf("S3 bucket '%s' must have server-side encryption enabled", [r.name])
 }
 
-has_encryption(instance) {
+has_encryption(instance) if {
   instance.attributes.server_side_encryption_configuration[_].rule[_].apply_server_side_encryption_by_default[_].sse_algorithm
 }
 ```
@@ -617,7 +643,9 @@ has_encryption(instance) {
 ```rego
 package terraform_state
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   r = input.resources[_]
   r.type == "aws_instance"
   instance = r.instances[_]
@@ -749,7 +777,9 @@ input.workspace.updated
 ```rego
 package workspace
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   semver.compare(input.workspace.provisioner_version, "1.5.4") < 0
   msg := sprintf("workspace '%s' uses Terraform %s, minimum required is 1.5.4", [input.workspace.name, input.workspace.provisioner_version])
 }
@@ -760,15 +790,17 @@ deny[msg] {
 ```rego
 package workspace
 
-approved_connectors = ["approved_connector_1", "approved_connector_2"]
+import rego.v1
 
-deny[msg] {
+approved_connectors := ["approved_connector_1", "approved_connector_2"]
+
+deny contains msg if {
   connector := input.workspace.repository_connector.identifier
-  not contains(approved_connectors, connector)
+  not list_contains(approved_connectors, connector)
   msg := sprintf("workspace '%s' uses unapproved connector '%s'", [input.workspace.name, connector])
 }
 
-contains(arr, elem) {
+list_contains(arr, elem) if {
   arr[_] = elem
 }
 ```
@@ -778,9 +810,11 @@ contains(arr, elem) {
 ```rego
 package workspace
 
-approved_org = "github.com/my-org"
+import rego.v1
 
-deny[msg] {
+approved_org := "github.com/my-org"
+
+deny contains msg if {
   url := input.workspace.repository_connector.spec.url
   not contains(url, approved_org)
   msg := sprintf("workspace '%s' repository must be from '%s'", [input.workspace.name, approved_org])

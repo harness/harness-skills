@@ -142,6 +142,7 @@
         "incident-response",
         "manage-idp",
         "manage-slos",
+        "migrate-policy-rego-v1",
         "optimize-pipeline",
         "pr-analysis",
         "scorecard-review",
@@ -547,7 +548,7 @@
       "plugin": "harness-platform",
       "path": "skills/platform/manage-supply-chain",
       "summary": "SBOM generation, artifact signing, and supply chain policy enforcement",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "mcp_server": "harness-mcp-v2",
       "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
     },
@@ -735,8 +736,8 @@
       "name": "create-policy",
       "plugin": "harness-observability-governance",
       "path": "skills/observability-governance/create-policy",
-      "summary": "Create OPA policies in Rego v1 or v0 based on the account flag",
-      "version": "1.1.0",
+      "summary": "Create OPA policies in Rego v1, falling back to v0 storage when v1 is not enabled",
+      "version": "1.2.0",
       "mcp_server": "harness-mcp-v2",
       "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
     },
@@ -793,6 +794,15 @@
       "version": "2.0.0",
       "mcp_server": "harness-mcp-v2",
       "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2).\nNOTE: SRM CRUD resources (`slo`, `slo_alert`, `monitored_service`) are NOT currently exposed\nby the MCP server. Creating/managing SLOs and monitored services must be done in the Harness\nUI. This skill focuses on the incident-correlation and reporting workflows that the MCP server\ndoes support today (via `execution`, `service`, `environment`).\n"
+    },
+    {
+      "name": "migrate-policy-rego-v1",
+      "plugin": "harness-observability-governance",
+      "path": "skills/observability-governance/migrate-policy-rego-v1",
+      "summary": "Convert existing OPA policies from Rego v0 to v1 with a dry-run parity check",
+      "version": "1.0.0",
+      "mcp_server": "harness-mcp-v2",
+      "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
     },
     {
       "name": "optimize-pipeline",

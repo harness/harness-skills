@@ -31,12 +31,14 @@ input.serviceEntity.serviceDefinition.spec.manifests[i].manifest.spec.store.spec
 ```rego
 package service
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.serviceEntity.serviceDefinition.type == "Kubernetes"
   msg := "Service with Kubernetes deployment type is not allowed"
 }
 
-deny[msg] {
+deny contains msg if {
   startswith(input.serviceEntity.name, "BLOCKED_SERVICE_NAME")
   msg := "Service which starts with BLOCKED_SERVICE_NAME prefix is not allowed"
 }
@@ -47,7 +49,9 @@ deny[msg] {
 ```rego
 package service
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.serviceEntity.serviceDefinition.spec.manifests[_].manifest.spec.store.type == "Github"
   msg := "Service manifest store type Github is not allowed"
 }
@@ -104,12 +108,14 @@ input.environmentEntity.variables[i].required
 ```rego
 package env
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.environmentEntity.type == "Production"
   msg := "Environment with Production type is not allowed"
 }
 
-deny[msg] {
+deny contains msg if {
   some i
   input.environmentEntity.variables[i].description == ""
   msg := sprintf("Environment variable '%s' must have a description", [input.environmentEntity.variables[i].name])
@@ -161,12 +167,14 @@ input.infrastructureEntity.spec.releaseName
 ```rego
 package infra
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.infrastructureEntity.spec.connectorRef == "<+input>"
   msg := "Runtime input is not allowed for connector"
 }
 
-deny[msg] {
+deny contains msg if {
   input.infrastructureEntity.spec.namespace == "<+input>"
   msg := "Runtime input is not allowed for namespace"
 }

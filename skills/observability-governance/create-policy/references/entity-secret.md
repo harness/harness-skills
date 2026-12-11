@@ -39,12 +39,14 @@ input.metadata.projectMetadata.orgIdentifier
 ```rego
 package secret
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.secret.description == ""
   msg := sprintf("Secret '%s' must have a description", [input.secret.name])
 }
 
-deny[msg] {
+deny contains msg if {
   not input.secret.description
   msg := sprintf("Secret '%s' must have a description", [input.secret.name])
 }
@@ -55,9 +57,11 @@ deny[msg] {
 ```rego
 package secret
 
-forbidden_prefix = "secret"
+import rego.v1
 
-deny[msg] {
+forbidden_prefix := "secret"
+
+deny contains msg if {
   startswith(lower(input.secret.name), lower(forbidden_prefix))
   msg := sprintf("Secret '%s' name must not begin with '%s'", [input.secret.name, forbidden_prefix])
 }
@@ -68,14 +72,16 @@ deny[msg] {
 ```rego
 package secret
 
-allowed_types = ["SecretText", "SecretFile"]
+import rego.v1
 
-deny[msg] {
+allowed_types := ["SecretText", "SecretFile"]
+
+deny contains msg if {
   not array_contains(allowed_types, input.secret.type)
   msg := sprintf("Secret '%s' uses disallowed type '%s'. Allowed: %v", [input.secret.name, input.secret.type, allowed_types])
 }
 
-array_contains(arr, elem) {
+array_contains(arr, elem) if {
   arr[_] = elem
 }
 ```
@@ -85,13 +91,15 @@ array_contains(arr, elem) {
 ```rego
 package secret
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.secret.type == "WinRmCredentials"
   not has_admin_role
   msg := sprintf("Only admins can create WinRm secrets. Secret: '%s'", [input.secret.name])
 }
 
-has_admin_role {
+has_admin_role if {
   some i
   input.metadata.roleAssignmentMetadata[i].roleIdentifier == "_account_admin"
 }
@@ -103,11 +111,12 @@ has_admin_role {
 
 ```rego
 package secret
-import future.keywords.in
 
-allowedPrincipals = ["1234abcd"]
+import rego.v1
 
-deny["Principal is not allowed to save secrets"] {
+allowedPrincipals := ["1234abcd"]
+
+deny contains "Principal is not allowed to save secrets" if {
   not input.metadata.principalIdentifier in allowedPrincipals
 }
 ```
@@ -119,7 +128,9 @@ deny["Principal is not allowed to save secrets"] {
 ```rego
 package secret
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   not regex.match("[Cheetah|Tiger|Lion]\\s[-]\\s[a-zA-Z0-9\\s]+", input.secret.name)
   msg := sprintf("Secret name '%s' must follow the correct naming convention 'Team - Purpose'", [input.secret.name])
 }
@@ -131,11 +142,12 @@ deny[msg] {
 
 ```rego
 package secret
-import future.keywords.in
+
+import rego.v1
 
 allowedProviders := ["harnessSecretManager"]
 
-deny[msg] {
+deny contains msg if {
   not input.secret.spec.secretManagerIdentifier in allowedProviders
   msg := sprintf("Only %s are allowed as providers", [allowedProviders])
 }

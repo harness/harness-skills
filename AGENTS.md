@@ -155,13 +155,14 @@ Plugin `harness-observability-governance`, folder `skills/observability-governan
 | `/chaos-code-risk-scan` | Scan a code repository for chaos-provable resilience risks and report them as a risk scan |
 | `/chaos-dr-test` | Create and edit DR Test pipelines with chaos steps |
 | `/chaos-experiment` | Create, edit, and reference chaos experiments (faults, probes, actions) |
-| `/create-policy` | Create OPA policies in Rego v1 or v0 based on the account flag |
+| `/create-policy` | Create OPA policies in Rego v1, falling back to v0 storage when v1 is not enabled |
 | `/deployment-readiness` | Pre-deployment readiness checks, environment drift, and canary decisions |
 | `/dora-metrics` | DORA metrics and engineering performance reports |
 | `/gitops-status` | GitOps application health, sync status, and pod logs |
 | `/incident-response` | Deployment-incident correlation, blast radius analysis, and postmortems |
 | `/manage-idp` | Service catalog, self-service workflows, documentation, and developer onboarding (IDP) |
 | `/manage-slos` | SLO definition, error budgets, incident detection, and operational runbooks |
+| `/migrate-policy-rego-v1` | Convert existing OPA policies from Rego v0 to v1 with a dry-run parity check |
 | `/optimize-pipeline` | Pipeline speed optimization, parallel testing, caching, and monorepo builds |
 | `/pr-analysis` | PR pipeline impact, security review, and PR-to-production tracking |
 | `/scorecard-review` | IDP scorecards and service maturity review |

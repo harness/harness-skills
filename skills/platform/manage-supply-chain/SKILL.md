@@ -11,7 +11,7 @@ description: >-
   signing, cosign, provenance, attestation, CycloneDX, SPDX, supply chain policy.
 metadata:
   author: Harness
-  version: 1.0.0
+  version: 1.1.0
   mcp-server: harness-mcp-v2
   summary: SBOM generation, artifact signing, and supply chain policy enforcement
 license: Apache-2.0
@@ -79,6 +79,8 @@ Define OPA policies:
 4. **Dependency Restrictions** -- Block artifacts with banned licenses or known malicious packages
 5. **Registry Allowlist** -- Only allow artifacts from approved registries
 
+Write the policy in Rego v1 and save it with `rego_version: "v1"`. For anything beyond this sample, or to dry run a policy before saving, hand off to `/create-policy`.
+
 ```
 Call MCP tool: harness_create
 Parameters:
@@ -88,19 +90,27 @@ Parameters:
   body:
     name: "supply-chain-enforcement"
     identifier: "supply_chain_enforcement"
+    rego_version: "v1"
     rego: |
       package harness.supply_chain
 
-      deny[msg] {
+      import rego.v1
+
+      deny contains msg if {
         not input.artifact.signed
         msg := "Artifact must be signed with Cosign before deployment"
       }
 
-      deny[msg] {
+      deny contains msg if {
         not input.artifact.sbom_attached
         msg := "SBOM must be generated and attached to artifact"
       }
 ```
+
+Save rule:
+- If, and only if, the API returns `rego_version v1 is not enabled for this account`, retry the same body with `rego_version` omitted. The policy is stored as v0 and evaluates the same because of `import rego.v1`. Tell the user it was saved in v0 mode with v1-compatible syntax.
+- On `rego does not parse as v1`, fix the Rego and retry with `rego_version: "v1"`. Never fall back to v0 on a parse error, and never send `rego_version: "v0"` with `import rego.v1`.
+- After saving, `harness_get` the policy and report the stored `rego_version`.
 
 ### Step 5: Set Up SBOM Storage and Dashboards
 
@@ -140,6 +150,10 @@ Enable the SSCA portal dashboard for:
 - For keyless: verify the OIDC provider (Sigstore/Fulcio) is reachable
 - For KMS: verify the service account has signing permissions on the key
 - Check that the Cosign binary version is compatible with the image format
+
+### Policy Save Errors
+- `rego_version v1 is not enabled for this account` -- Retry the same body without `rego_version` (see the save rule in Step 4)
+- `rego does not parse as v1` -- Fix the Rego syntax and retry with `rego_version: "v1"`; see `/create-policy` for v1 syntax
 
 ### Policy Blocking Deployments
 - Check which specific policy rule is triggering the deny

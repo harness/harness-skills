@@ -1,57 +1,88 @@
 ---
 name: create-policy
 description: >-
-  Create OPA governance policies for Harness via MCP. Write Rego v1 only when the account supports it, and Rego v0 otherwise.
+  Create OPA governance policies for Harness via MCP. Writes Rego v1 and saves it as v1, falling back to
+  v0 storage with v1-compatible syntax when the account has not enabled Rego v1.
   Define policies that enforce compliance rules on pipelines, services, environments,
   feature flags, artifacts, code repositories, templates, SBOM, security tests, Terraform,
   GitOps, connectors, secrets, and more. Use when asked to create, write, fix, or explain
   an OPA policy, Rego rule, deny rule, governance policy, compliance rule, or
-  policy-as-code for any Harness entity. Trigger phrases: create policy, OPA policy,
+  policy-as-code for any Harness entity. Do NOT use for migrating existing v0 policies to v1 -
+  use migrate-policy-rego-v1. Trigger phrases: create policy, OPA policy,
   governance policy, compliance rule, rego policy, rego v1, deny rule, enforce policy,
   security policy, supply chain governance.
 metadata:
   author: Harness
-  version: 1.1.0
+  version: 1.2.0
   mcp-server: harness-mcp-v2
-  summary: Create OPA policies in Rego v1 or v0 based on the account flag
+  summary: Create OPA policies in Rego v1, falling back to v0 storage when v1 is not enabled
 license: Apache-2.0
 compatibility: Requires Harness MCP v2 server (harness-mcp-v2)
 ---
 
 # Create Policy
 
-Create OPA governance policies for Harness Software Supply Chain Assurance (SCS) via MCP.
+Create OPA governance policies for Harness via MCP. New policies are written in Rego v1 and saved as v1 whenever the account allows it.
 
 ## Instructions
 
 ### Step 1: Identify Policy Requirements
 
-Determine what the policy should enforce:
+Establish scope first (see [scope-establishment.md](../../../references/scope-establishment.md)), then determine what the policy should enforce:
 - What entity type is the policy targeting? (pipeline, service, environment, feature flag, etc.)
 - What is the enforcement action (warn, deny)?
 - What scope should the policy apply to?
 - What action triggers the policy? (onrun, onsave, onstep, etc.)
 
-**Choose the Rego version from whether the account supports Rego v1 before writing.** This is an internal platform setting behind the Policy Editor's version toggle — there is no MCP call to read it, and it should never be named to the user; describe only the v0/v1 behavior below.
+### Step 2: Write the Policy in Rego v1
 
-- v1 available: write Rego v1 and send `rego_version: "v1"`.
-- v1 not available, or you cannot tell: write Rego v0. No `import rego.v1`. Use `deny[msg] { ... }`. Do not send `rego_version`.
+- Take the `package` name from the entity table in [the writing guide](references/rego-writing-guide.md).
+- Put `import rego.v1` on the line after `package`.
+- Write rules as `deny contains msg if { ... }` (or `warn contains msg if { ... }`). Every rule, function, and `else` body has `if`.
+- Read the matching entity reference below for input paths and examples. All examples are v1.
+- If the user pastes v0 Rego to reuse, convert it with [rego-v1-conversion.md](../../../references/rego-v1-conversion.md) before saving.
 
-How to tell, in order:
+If the user wants to convert an existing saved v0 policy, stop and hand off to `/migrate-policy-rego-v1`.
 
-1. Use whatever signal is already in the session, account, or feature-flag context about v1 support — without naming the underlying setting to the user.
-2. If you are editing a policy, `harness_get` it. `rego_version: "v1"` means v1 is available for the account. A stored `v0` does not mean v1 is unavailable, because v0 policies still exist on accounts with v1 available. Keep that policy on v0 unless the user asks to upgrade.
-3. Do not create a policy just to test for v1 support. But if the user explicitly asks for v1, write v1 and try it. If a save returns `rego_version v1 is not enabled for this account` (the API's own message), v1 is not available and nothing was created. Rewrite the same policy in v0 and save it again without `rego_version`.
+### Step 3 (Optional): Dry Run Before Saving
 
-The entity examples in this skill are v0, the default. When the flag is on, translate them: add `import rego.v1`, write `deny contains msg if { ... }` instead of `deny[msg] { ... }`, and write `name contains x if { ... }` instead of `name[x] { ... }`. The exact diff and a worked example are in `references/rego-writing-guide.md`.
+A dry run evaluates the draft against recent real evaluation inputs for the entity type, without saving. Offer it when the policy could block real work, for example any `deny` on pipelines or connectors. Recommend it for deny rules on `onrun`.
 
-The Policy Editor's own "Ask AI" chat applies this same flag check server-side (policy-mgmt), so a policy you write here via MCP and one generated through that chat use the same version for the same account.
+```
+Call MCP tool: harness_execute
+Parameters:
+  resource_type: "policy"
+  action: "dry_run"
+  org_id: "<organization>"
+  project_id: "<project>"
+  body:
+    rego: "<package line, import rego.v1, rules>"
+    type: "<entity type, e.g. pipeline, featureFlag, connector>"
+    rego_version: "v1"
+    action: "<onrun or onsave, optional>"
+    entityOrgIdentifier: "<optional: only entities from this org>"
+    entityProjectIdentifier: "<optional: only entities from this project>"
+```
 
-### Step 2: Create the Policy
+The response has `summary` (`total`, `passed`, `failed`, `errors`) and `results`. Each result has `entity`, `status` (`pass`, `fail`, or `error`), `deny_messages`, `error`, `source` (`history` or `sample_payload`), and `source_evaluation_id`. Show the user which entities would be denied and with which messages. Treat `error` results as a bug in the draft, usually a bad input path or a runtime error, and fix them before saving.
 
-Write the version chosen above. The package name comes from the entity table in the writing guide.
+- If the dry run returns `rego_version v1 is not enabled for this account`, run it again with `rego_version` omitted. The `import rego.v1` line keeps the v1 syntax.
+- If `harness_execute` rejects `dry_run` (unknown action, or the server is read-only), tell the user the dry run is not available in this session and continue with save-time validation only.
+- `total: 0` means there were no recent evaluations for that entity type. Say so; it is not a pass.
 
-Flag on:
+### Step 4: Save the Policy
+
+Follow this rule on every create and update:
+
+1. Write v1 syntax with `import rego.v1` on the line after `package`.
+2. Save with `rego_version: "v1"`.
+3. If, and only if, the API returns `rego_version v1 is not enabled for this account`, retry the same body with `rego_version` omitted. The policy is stored as v0 and evaluates the same, because `import rego.v1` opts the v0 parser into v1 syntax. Tell the user it was saved in v0 mode with v1-compatible syntax.
+4. If the API returns `rego does not parse as v1`, fix the Rego and retry with `rego_version: "v1"`. Never fall back to v0 on a parse error.
+5. Never send `rego_version: "v0"` together with `import rego.v1`.
+6. After saving, `harness_get` the policy and report the stored `rego_version`.
+7. If the session context already says whether Rego v1 is enabled for the account, use it and skip the attempt that would fail.
+
+Do not name the platform setting behind Rego v1 to the user. Say "Rego v1 is not enabled for this account". The fallback costs a second write call, and a second confirmation in clients that confirm writes, but only on accounts without v1.
 
 ```
 Call MCP tool: harness_create
@@ -66,7 +97,7 @@ Parameters:
     rego: "<package line, import rego.v1, deny contains msg if>"
 ```
 
-Flag off. Omit `rego_version`. Sending `"v1"` is rejected.
+Fallback, only after `rego_version v1 is not enabled for this account`. Same body, without `rego_version`:
 
 ```
 Call MCP tool: harness_create
@@ -77,16 +108,45 @@ Parameters:
   body:
     identifier: "<policy_id>"
     name: "<policy name>"
-    rego: "<package line and deny[msg] rules, no import rego.v1>"
+    rego: "<the same v1 source, including import rego.v1>"
 ```
 
-On update (`harness_update`) when the flag is on, send `rego_version` together with `rego`. When the flag is off, omit `rego_version`.
+Then verify:
 
-After a v1 save, `harness_get` the policy and check that `rego_version` is `v1`. If it comes back as `v0` or is missing, the version was not applied: tell the user, and do not report the policy as v1. The API never infers v1 from the source, so a v1 policy saved without `rego_version` is stored as v0. OPA policies are managed under the `governance` toolset — `resource_type: "policy"` supports full CRUD (list, get, create, update, delete).
+```
+Call MCP tool: harness_get
+Parameters:
+  resource_type: "policy"
+  resource_id: "<policy_id>"
+  org_id: "<organization>"
+  project_id: "<project>"
+```
 
-### Step 3: Verify Compliance Results
+Report `rego_version` from the response. If you sent `"v1"` and it comes back `v0` or missing, tell the user the version was not applied, and do not report the policy as v1. OPA policies are managed under the `governance` toolset; `resource_type: "policy"` supports list, get, create, update, and delete.
 
-After a policy is created, check compliance status on artifacts or repositories:
+### Step 5: Edit an Existing Policy
+
+1. `harness_get` the policy first and read `rego` and `rego_version`.
+2. Stored `v1`: keep v1 syntax and send `rego_version: "v1"` together with `rego` on `harness_update`.
+3. Stored `v0` (or missing): keep the user's existing syntax and omit `rego_version`. Do not rewrite a v0 policy into v1 during an unrelated edit. The "Editing an Existing v0 Policy" section of the writing guide covers v0 syntax.
+4. If the user asks to migrate the policy to v1, hand off to `/migrate-policy-rego-v1`.
+5. For a remote (Git) policy, the update commits to the Git file. Ask for the branch and commit message before updating.
+
+```
+Call MCP tool: harness_update
+Parameters:
+  resource_type: "policy"
+  resource_id: "<policy_id>"
+  org_id: "<organization>"
+  project_id: "<project>"
+  body:
+    rego_version: "v1"
+    rego: "<updated v1 source>"
+```
+
+### Step 6: Attach and Verify Results
+
+A policy does nothing until it is in a `policy_set` with an enforcement action. v0 and v1 policies can share a set. For supply chain policies, check compliance status on artifacts or repositories:
 
 ```
 Call MCP tool: harness_list
@@ -98,8 +158,6 @@ Parameters:
 
 ## Common Policy Patterns
 
-These samples are v0, the default. Apply the "v0 vs v1" diff from `references/rego-writing-guide.md` when v1 is available for the account.
-
 ### Require SBOM Generation
 
 Enforce that all artifacts have an SBOM before deployment:
@@ -107,9 +165,11 @@ Enforce that all artifacts have an SBOM before deployment:
 ```rego
 package harness.artifact
 
-deny[msg] {
-  not input.artifact.sbom
-  msg := "Artifact must have an SBOM before deployment"
+import rego.v1
+
+deny contains msg if {
+	not input.artifact.sbom
+	msg := "Artifact must have an SBOM before deployment"
 }
 ```
 
@@ -120,10 +180,12 @@ Deny deployment of artifacts with critical CVEs:
 ```rego
 package harness.artifact
 
-deny[msg] {
-  vuln := input.artifact.vulnerabilities[_]
-  vuln.severity == "CRITICAL"
-  msg := sprintf("Critical vulnerability %s found in artifact", [vuln.cve_id])
+import rego.v1
+
+deny contains msg if {
+	some vuln in input.artifact.vulnerabilities
+	vuln.severity == "CRITICAL"
+	msg := sprintf("Critical vulnerability %s found in artifact", [vuln.cve_id])
 }
 ```
 
@@ -134,11 +196,13 @@ Restrict container images to approved base images:
 ```rego
 package harness.artifact
 
+import rego.v1
+
 approved_bases := {"alpine", "distroless", "ubuntu"}
 
-deny[msg] {
-  not approved_bases[input.artifact.base_image]
-  msg := sprintf("Base image '%s' is not in the approved list", [input.artifact.base_image])
+deny contains msg if {
+	not input.artifact.base_image in approved_bases
+	msg := sprintf("Base image '%s' is not in the approved list", [input.artifact.base_image])
 }
 ```
 
@@ -149,9 +213,11 @@ Enforce artifact signing before deployment:
 ```rego
 package harness.artifact
 
-deny[msg] {
-  not input.artifact.signed
-  msg := "Artifact must be signed before deployment"
+import rego.v1
+
+deny contains msg if {
+	not input.artifact.signed
+	msg := "Artifact must be signed before deployment"
 }
 ```
 
@@ -159,7 +225,7 @@ deny[msg] {
 
 | Resource Type | Operations | Description |
 |--------------|-----------|-------------|
-| `policy` | list, get, create, update, delete | OPA governance policies (governance toolset) |
+| `policy` | list, get, create, update, delete; execute `dry_run` where the server supports it | OPA governance policies (governance toolset) |
 | `policy_set` | list, get, create, update, delete | Group policies with enforcement actions |
 | `policy_evaluation` | list, get | View policy evaluation results |
 | `scs_compliance_result` | list | Check SCS policy compliance status |
@@ -171,7 +237,8 @@ deny[msg] {
 
 For writing Rego policies for any Harness entity, consult these reference files:
 
-- [Rego writing guide and rules](references/rego-writing-guide.md) — Entity types, package names, Rego patterns, quality checklist
+- [Rego writing guide and rules](references/rego-writing-guide.md) — Entity types, package names, idiomatic Rego v1, quality checklist
+- [Rego v0 to v1 conversion](../../../references/rego-v1-conversion.md) — Pattern table and procedure for converting v0 source
 - [Pipeline policies and schema](references/entity-pipeline.md) — Pipeline input schema, step/stage nesting, walk patterns
 - [Feature Flag / FME policies](references/entity-feature-flag.md) — Feature flag, definition, FME environment, segment schemas
 - [Service, Environment, Infrastructure](references/entity-service-env-infra.md) — Service, env, infra schemas and examples
@@ -188,6 +255,7 @@ For writing Rego policies for any Harness entity, consult these reference files:
 - [Database DevOps policies](references/entity-database.md) — SQL statement governance, DDL restrictions, transaction limits
 - [Upstream Firewall](references/entity-upstream-firewall.md) — Firewall package schema, CVE/license policies
 - [Advanced patterns](references/advanced-patterns.md) — Exception handling, walk, scoped references, exemptions
+- [Quality tests](references/quality-tests.md) — Hold-out prompts and scoring for generated policies
 
 ## Examples
 
@@ -200,33 +268,43 @@ For writing Rego policies for any Harness entity, consult these reference files:
 - "Block Terraform plans exceeding $100/month" -- Terraform plan cost policy
 - "Require feature flag descriptions" -- FME feature flag onsave policy
 - "Prevent GitOps deployments to kube-system" -- GitOps namespace restriction
+- "Which recent pipelines would this policy deny?" -- Dry run the draft before saving
 - "Check which artifacts violate our policies" -- List scs_compliance_result
+- "Convert my existing v0 policy to v1" -- Hand off to `/migrate-policy-rego-v1`
 
 ## Performance Notes
 
-- Decide v1 or v0 from whether the account supports v1 before writing. Unknown means v0. Never name the underlying platform setting to the user.
-- Validate Rego syntax before submitting. v1 needs `import rego.v1`. v0 must not have that import. Every deny rule needs a `msg`.
+- Write v1 by default. Save with `rego_version: "v1"` and fall back to omitting it only on `rego_version v1 is not enabled for this account`. Never name the underlying platform setting to the user.
+- Validate Rego before submitting: `import rego.v1` once after `package`, `deny contains msg if`, `if` on every rule body, and a `msg` in every deny rule.
 - Use the package name from the entity table in `references/rego-writing-guide.md` (artifact policies use `package harness.artifact`).
-- Send `rego_version: "v1"` only when the flag is on and the Rego is v1. Omit it for v0.
-- Test policy logic mentally against expected inputs before creating.
+- Check every input path against the entity schema. A typo makes the rule silently never fire. A dry run catches this when the entity has recent evaluations.
+- A dry run reads recent evaluations only. It does not prove the policy is correct for inputs that have not happened yet, so still test the logic against the expected input shapes.
 
 ## Troubleshooting
 
 ### Policy Not Enforcing
 - Verify the policy was created successfully (list via `resource_type: "policy"`)
 - Policies must be attached to a `policy_set` with an enforcement action (warn/deny) before they fire
-- Check that the policy scope matches the target artifacts/repositories
-- Use `scs_compliance_result` or `policy_evaluation` to verify the policy is being evaluated
+- Check that the policy scope matches the target entities
+- Use `policy_evaluation` or `scs_compliance_result` to verify the policy is being evaluated
+- Check input paths: a misspelled path makes a deny rule produce nothing
 
-### Policy Syntax Errors
-- Match the flag. Flag on: `deny contains msg if { ... }` and `import rego.v1`. Flag off: `deny[msg] { ... }` and no `import rego.v1`.
-- The package name comes from the entity table in `references/rego-writing-guide.md` (artifact policies use `package harness.artifact`).
-- Deny rules must return a `msg` string explaining the violation.
-- `rego_version v1 is not enabled for this account` — the flag is off. Rewrite in v0 and save without `rego_version`.
-- `rego does not parse as v1` — the flag is on, but the body is still v0 syntax. Use `if` and `contains`, and keep `import rego.v1`.
-- `rego_version v0 was requested but source declares import rego.v1` — remove the import and use v0 syntax, or select v1 when the flag is on.
-- `contains keyword cannot be used for rule name` — a helper is named `contains`. Rename it, or use `in` for membership.
+### Save and Compile Errors
+- `rego_version v1 is not enabled for this account` — Retry the same body with `rego_version` omitted. It is stored as v0 and runs the same. Tell the user it was saved in v0 mode with v1-compatible syntax.
+- `rego does not parse as v1; use v1 syntax (if/contains) or import rego.v1, or switch to v0: ...` — The source has a syntax error. Read the position in the message, fix the Rego, and retry with `rego_version: "v1"`. Do not fall back to v0.
+- `rego_version v0 was requested but source declares import rego.v1; remove the import or select v1` — `"v0"` was sent with v1 source. Send `rego_version: "v1"` instead. When editing a stored v0 policy whose source already has `import rego.v1`, omit `rego_version`.
+- `rego does not parse as v0: ...` — The account validates Rego on save and the policy was sent without `rego_version`. If the source is v1 syntax, make sure `import rego.v1` is on the line after `package`. If it is v0 syntax, fix the error at the reported position.
+- `contains keyword cannot be used for rule name` — A helper is named `contains`. Rename it to `list_contains` in the definition and every call, or use `in`.
+- `rules must not shadow input` (or `data`) — Rename the rule, function, or variable.
+- `deprecated built-in function calls in expression: re_match` (or `any`, `all`, `set_diff`, `cast_*`) — Replace the builtin; see the table in the writing guide.
+- `var _ is unsafe` or `var x is unsafe` — A `not` contains an unbound variable. Move the iteration into a helper rule and negate the helper.
+- `harness_get` shows `v0` after sending `"v1"` — The version was not applied. Tell the user and do not report the policy as v1.
+
+### Dry Run Problems
+- Unknown action or read-only server — The dry run is not available in this session. Say so and continue with save-time validation only.
+- `rego_version v1 is not enabled for this account` — Retry the dry run with `rego_version` omitted.
+- Results with `status: error` — The policy failed at runtime for that input. Inspect `error`, fix the Rego, and run again.
 
 ### Limitations
-- Policies apply within the project scope where they are created
+- Policies apply within the scope where they are created
 - Attach policies to a `policy_set` to activate enforcement

@@ -11,14 +11,13 @@ Many policies need to be enforced globally but allow specific users, user groups
 ```rego
 package pipeline
 
-import future.keywords.if
-import future.keywords.in
+import rego.v1
 
-approved_users = ["admin@company.com"]
-approved_groups = ["account._account_admin_group"]
-approved_pipeline_tags = {"exception": "approved"}
+approved_users := ["admin@company.com"]
+approved_groups := ["account._account_admin_group"]
+approved_pipeline_tags := {"exception": "approved"}
 
-deny[msg] {
+deny contains msg if {
 	not verify_exception_handlers
 	msg := sprintf("Pipeline '%s' failed policy check (no exception granted)", [input.pipeline.name])
 }
@@ -74,25 +73,24 @@ Limit which users or groups can execute specific pipelines.
 ```rego
 package pipeline
 
-import future.keywords.if
-import future.keywords.in
+import rego.v1
 
-approved_users = ["deployer@company.com"]
-approved_groups = ["account.deploy_team"]
-allow_webhooks = true
+approved_users := ["deployer@company.com"]
+approved_groups := ["account.deploy_team"]
+allow_webhooks := true
 
-enforced_pipelines = [
+enforced_pipelines := [
 	{"org": "default", "project": "prod", "pipeline": "production_deploy"},
 ]
 
-deny[msg] {
+deny contains msg if {
 	is_pipeline_enforced
 	is_not_webhook
 	not verify_exception_handlers
 	msg := sprintf("Pipeline '%s' can only be executed by approved users", [input.pipeline.name])
 }
 
-is_pipeline_enforced {
+is_pipeline_enforced if {
 	pipeline = input.pipeline
 	enforced_orgs = [elem | some elem in enforced_pipelines; elem.org == pipeline.orgIdentifier]
 	enforced_prjs = [elem | some elem in enforced_orgs; elem.project == pipeline.projectIdentifier]
@@ -152,14 +150,13 @@ Use OPA's `walk()` built-in to scan the entire pipeline document for any occurre
 ```rego
 package pipeline
 
-import future.keywords.if
-import future.keywords.in
+import rego.v1
 
-approved_pipelines = []
-forbidden_items = ["testing", "<+secrets.getValue(\"testing\")>"]
-exact_match = true
+approved_pipelines := []
+forbidden_items := ["testing", "<+secrets.getValue(\"testing\")>"]
+exact_match := true
 
-deny[msg] {
+deny contains msg if {
 	not array_contains(approved_pipelines, input.pipeline.identifier)
 	[path, value] = walk(input)
 	return_nonempty(path)
@@ -173,7 +170,7 @@ deny[msg] {
 	msg := sprintf("Path '%s' references forbidden value '%s' at key '%s'", [fmt_path, forbidden_value, forbidden_key])
 }
 
-return_nonempty(item) {
+return_nonempty(item) if {
 	item != ""
 	item != []
 	item != {}
@@ -209,11 +206,11 @@ Restrict which branches pipeline definitions can be sourced from, using `glob.ma
 ```rego
 package pipeline
 
-import future.keywords.in
+import rego.v1
 
 approved_branches := ["development", "release/*", "main"]
 
-deny[msg] {
+deny contains msg if {
 	branch := input.pipeline.gitConfig.branch
 	count([elem | some elem in approved_branches; glob.match(elem, [], branch)]) == 0
 	msg := sprintf("Pipeline source branch '%s' is not allowed. Approved branches: %s", [branch, approved_branches])
@@ -231,11 +228,11 @@ Ensure CI stages only use approved Kubernetes namespaces for build infrastructur
 ```rego
 package pipeline
 
-import future.keywords.if
+import rego.v1
 
-approved_namespaces = ["harnessci", "builds-prod"]
+approved_namespaces := ["harnessci", "builds-prod"]
 
-deny[msg] {
+deny contains msg if {
 	stage = input.pipeline.stages[_].stage
 	stage.type == "CI"
 	stage_namespace := stage.spec.infrastructure.spec.namespace
@@ -257,24 +254,24 @@ Enforce naming conventions and mandatory descriptions on secrets.
 ```rego
 package secret
 
-import future.keywords.if
+import rego.v1
 
-forbidden_secret_prefix = "secret"
-mandatory_desc_prefix = "Provides access to "
+forbidden_secret_prefix := "secret"
+mandatory_desc_prefix := "Provides access to "
 
-deny[msg] {
+deny contains msg if {
 	secret := input.secret
 	startswith(lower(secret.name), lower(forbidden_secret_prefix))
 	msg := sprintf("Secret '%s' must not begin with '%s'", [secret.name, forbidden_secret_prefix])
 }
 
-deny[msg] {
+deny contains msg if {
 	secret := input.secret
 	secret.description == ""
 	msg := sprintf("Secret '%s' must have a description beginning with '%s'", [secret.name, mandatory_desc_prefix])
 }
 
-deny[msg] {
+deny contains msg if {
 	secret := input.secret
 	secret.description != ""
 	not startswith(lower(secret.description), lower(mandatory_desc_prefix))
@@ -293,17 +290,17 @@ Force all secrets to use an approved secret manager.
 ```rego
 package secret
 
-import future.keywords.if
+import rego.v1
 
 approved_secret_managers := ["harnessSecretManager", "vault_prod"]
 
-deny[msg] {
+deny contains msg if {
 	secret := input.secret
 	not secret.spec.secretManagerIdentifier
 	msg := sprintf("Secret '%s' must specify a Secret Manager", [secret.name])
 }
 
-deny[msg] {
+deny contains msg if {
 	secret := input.secret
 	not array_contains(approved_secret_managers, secret.spec.secretManagerIdentifier)
 	msg := sprintf("Secret '%s' uses unapproved Secret Manager '%s'. Approved: [%s]",
@@ -324,9 +321,11 @@ Enforce semantic versioning on template version labels using regex.
 ```rego
 package template
 
-version_format = "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+import rego.v1
 
-deny[msg] {
+version_format := "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+
+deny contains msg if {
 	template_version = input.template.versionLabel
 	not regex.match(version_format, template_version)
 	msg := sprintf("Template version '%s' does not follow semantic versioning (e.g., 1.0.0)", [template_version])
@@ -344,8 +343,7 @@ Validate that approval step inputs match required patterns (e.g., ServiceNow tic
 ```rego
 package pipeline
 
-import future.keywords.if
-import future.keywords.in
+import rego.v1
 
 verifications := {
 	"SNOW TICKET": "CHG\\d{6}",
@@ -353,21 +351,21 @@ verifications := {
 
 mandatory_keys := ["SNOW TICKET"]
 
-deny[msg] {
+deny contains msg if {
 	some key, value in input[0].outcome.approverInputs
 	has_key(verifications, key)
 	not regex.match(verifications[key], value)
 	msg := sprintf("Approval input '%s' value (%s) does not match pattern (%s)", [key, value, verifications[key]])
 }
 
-deny[msg] {
+deny contains msg if {
 	approverInputs = object.keys(input[0].outcome.approverInputs)
 	some key in mandatory_keys
 	not array_contains(approverInputs, key)
 	msg := sprintf("Required approval input '%s' was not provided", [key])
 }
 
-array_contains(arr, elem) {
+array_contains(arr, elem) if {
 	arr[_] = elem
 }
 
@@ -402,9 +400,9 @@ return_notated_obj(eval_item) := eval_item.identifier if {
 When writing policies that check connector/secret references, always consider all three scopes:
 
 ```rego
-forbidden_connectors = ["account.default_github_access", "org.shared_docker"]
+forbidden_connectors := ["account.default_github_access", "org.shared_docker"]
 
-deny[msg] {
+deny contains msg if {
 	stage = input.pipeline.stages[_].stage
 	connector_ref := stage.spec.infrastructure.spec.connector
 	array_contains(forbidden_connectors, connector_ref)
@@ -419,12 +417,12 @@ deny[msg] {
 Allow specific pipelines (identified by org + project + pipeline identifier) to bypass a policy.
 
 ```rego
-exempted_pipelines = [
+exempted_pipelines := [
 	{"org": "default", "project": "prod", "pipeline": "emergency_deploy"},
 	{"org": "default", "project": "staging", "pipeline": "test_deploy"},
 ]
 
-is_pipeline_exempt {
+is_pipeline_exempt if {
 	pipeline = input.pipeline
 	exempted_orgs = [elem | some elem in exempted_pipelines; elem.org == pipeline.orgIdentifier]
 	exempted_prjs = [elem | some elem in exempted_orgs; elem.project == pipeline.projectIdentifier]
@@ -436,7 +434,7 @@ is_pipeline_exempt {
 Usage in a deny rule:
 
 ```rego
-deny[msg] {
+deny contains msg if {
 	not is_pipeline_exempt
 	# ... rest of policy checks ...
 	msg := "Policy violation detected"
@@ -452,13 +450,12 @@ Require that all CI stages include a specific step group template (e.g., for man
 ```rego
 package pipeline
 
-import future.keywords.if
-import future.keywords.in
+import rego.v1
 
-stage_type = "CI"
-mandatory_templates = ["account.requiredScanners"]
+stage_type := "CI"
+mandatory_templates := ["account.requiredScanners"]
 
-deny[msg] {
+deny contains msg if {
 	stage = input.pipeline.stages[_].stage
 	stage.type == stage_type
 	not has_required_template(stage)
@@ -497,7 +494,9 @@ Pipeline execution steps can be nested inside step groups, parallel blocks, and 
 ```rego
 package pipeline
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	stage := all_stages[_]
 	stage.type == "Deployment"
 	[path, step] = walk(stage.spec.execution)
@@ -506,11 +505,11 @@ deny[msg] {
 	msg := sprintf("forbidden ShellScript step '%s' found in stage '%s' (may be nested in step group or parallel block)", [step.name, stage.name])
 }
 
-all_stages[stage] {
+all_stages contains stage if {
 	stage := input.pipeline.stages[_].stage
 }
 
-all_stages[stage] {
+all_stages contains stage if {
 	stage := input.pipeline.stages[_].parallel[_].stage
 }
 ```
@@ -518,7 +517,7 @@ all_stages[stage] {
 **Alternative: Use `walk()` without path filtering when you know the type field is unique to steps:**
 
 ```rego
-deny[msg] {
+deny contains msg if {
 	[_, value] = walk(input.pipeline)
 	value.type == "HarnessApproval"
 	value.spec.approvers.disallowPipelineExecutor != true
@@ -530,21 +529,21 @@ deny[msg] {
 
 ```rego
 # Direct step
-check_step(step) { step := input.pipeline.stages[_].stage.spec.execution.steps[_].step }
+all_steps contains step if { step := input.pipeline.stages[_].stage.spec.execution.steps[_].step }
 # Step in step group
-check_step(step) { step := input.pipeline.stages[_].stage.spec.execution.steps[_].stepGroup.steps[_].step }
+all_steps contains step if { step := input.pipeline.stages[_].stage.spec.execution.steps[_].stepGroup.steps[_].step }
 # Step in parallel block
-check_step(step) { step := input.pipeline.stages[_].stage.spec.execution.steps[_].parallel[_].step }
+all_steps contains step if { step := input.pipeline.stages[_].stage.spec.execution.steps[_].parallel[_].step }
 # Step in step group inside parallel
-check_step(step) { step := input.pipeline.stages[_].stage.spec.execution.steps[_].parallel[_].stepGroup.steps[_].step }
+all_steps contains step if { step := input.pipeline.stages[_].stage.spec.execution.steps[_].parallel[_].stepGroup.steps[_].step }
 # Step in parallel inside step group
-check_step(step) { step := input.pipeline.stages[_].stage.spec.execution.steps[_].stepGroup.steps[_].parallel[_].step }
+all_steps contains step if { step := input.pipeline.stages[_].stage.spec.execution.steps[_].stepGroup.steps[_].parallel[_].step }
 ```
 
 **Also check rollback steps, which have the same recursive structure:**
 
 ```rego
-deny[msg] {
+deny contains msg if {
 	[_, step] = walk(input.pipeline)
 	step.type == "ShellScript"
 	# This will find ShellScript in both execution.steps AND execution.rollbackSteps

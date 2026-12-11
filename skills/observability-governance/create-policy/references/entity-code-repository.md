@@ -41,9 +41,11 @@ input.metadata.projectMetadata.tags          # project tags object
 ```rego
 package repository
 
-forbidden_words = ["test", "production"]
+import rego.v1
 
-deny[msg] {
+forbidden_words := ["test", "production"]
+
+deny contains msg if {
   name := lower(input.identifier)
   word := forbidden_words[_]
   contains(name, word)
@@ -58,12 +60,14 @@ deny[msg] {
 ```rego
 package repository
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.description == ""
   msg := sprintf("Repository '%s' must have a description", [input.identifier])
 }
 
-deny[msg] {
+deny contains msg if {
   not input.description
   msg := sprintf("Repository '%s' must have a description", [input.identifier])
 }
@@ -76,7 +80,9 @@ deny[msg] {
 ```rego
 package repository
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.default_branch != "main"
   msg := sprintf("Repository '%s' must use 'main' as the default branch, got '%s'", [input.identifier, input.default_branch])
 }
@@ -89,7 +95,9 @@ deny[msg] {
 ```rego
 package repository
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.is_public == true
   msg := sprintf("Repository '%s' cannot be public. All repositories must be private.", [input.identifier])
 }
@@ -102,15 +110,17 @@ deny[msg] {
 ```rego
 package repository
 
-allowed_prefixes = ["svc-", "lib-", "infra-", "app-"]
+import rego.v1
 
-deny[msg] {
+allowed_prefixes := ["svc-", "lib-", "infra-", "app-"]
+
+deny contains msg if {
   name := lower(input.identifier)
   not starts_with_allowed(name)
   msg := sprintf("Repository '%s' must start with one of: %v", [input.identifier, allowed_prefixes])
 }
 
-starts_with_allowed(name) {
+starts_with_allowed(name) if {
   prefix := allowed_prefixes[_]
   startswith(name, prefix)
 }

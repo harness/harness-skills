@@ -52,17 +52,19 @@ input.entityMetadata.changeTrigger          # "update", "create"
 ```rego
 package fme_feature_flags
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	not regex.match("^ff_[a-z]+[a-z0-9_]*$", input.featureFlag.name)
 	msg := sprintf("FME Feature Flag name '%s' must start with 'ff_' and contain only lowercase letters, numbers, and underscores", [input.featureFlag.name])
 }
 
-deny[msg] {
+deny contains msg if {
 	count(input.featureFlag.name) < 5
 	msg := sprintf("FME Feature Flag name '%s' is too short (minimum 5 characters)", [input.featureFlag.name])
 }
 
-deny[msg] {
+deny contains msg if {
 	count(input.featureFlag.name) > 100
 	msg := sprintf("FME Feature Flag name '%s' is too long (maximum 100 characters)", [input.featureFlag.name])
 }
@@ -75,32 +77,34 @@ deny[msg] {
 ```rego
 package fme_feature_flags
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	count(input.featureFlag.tags) == 0
 	msg := sprintf("FME Feature Flag '%s' must have at least one tag", [input.featureFlag.name])
 }
 
-deny[msg] {
+deny contains msg if {
 	not contains_required_tag("owner")
 	msg := sprintf("FME Feature Flag '%s' must have an 'owner' tag", [input.featureFlag.name])
 }
 
-deny[msg] {
+deny contains msg if {
 	not contains_required_tag("team")
 	msg := sprintf("FME Feature Flag '%s' must have a 'team' tag", [input.featureFlag.name])
 }
 
-deny[msg] {
+deny contains msg if {
 	not contains_required_tag("service")
 	msg := sprintf("FME Feature Flag '%s' must have a 'service' tag", [input.featureFlag.name])
 }
 
-contains_required_tag(tag_name) {
+contains_required_tag(tag_name) if {
 	some i
 	contains(input.featureFlag.tags[i], tag_name)
 }
 
-warn[msg] {
+warn contains msg if {
 	input.featureFlag.description == ""
 	msg := sprintf("FME Feature Flag '%s' should have a description", [input.featureFlag.name])
 }
@@ -113,12 +117,14 @@ warn[msg] {
 ```rego
 package fme_feature_flags
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	count(input.entityMetadata.owners) == 0
 	msg := sprintf("FME Feature Flag '%s' must have at least one owner", [input.featureFlag.name])
 }
 
-deny[msg] {
+deny contains msg if {
 	some i
 	owner := input.entityMetadata.owners[i]
 	owner.ownerType == "user"
@@ -148,34 +154,36 @@ input.featureFlagDefinition.governanceType             # "fmeFeatureFlagDefiniti
 ```rego
 package fme_feature_flags
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	count(input.featureFlagDefinition.treatments) < 2
 	msg := sprintf("Feature Flag Definition '%s' must have at least 2 treatments", [input.featureFlagDefinition.name])
 }
 
-deny[msg] {
+deny contains msg if {
 	not has_treatment("ON")
 	msg := sprintf("Feature Flag Definition '%s' must have an 'ON' treatment", [input.featureFlagDefinition.name])
 }
 
-deny[msg] {
+deny contains msg if {
 	not has_treatment("OFF")
 	msg := sprintf("Feature Flag Definition '%s' must have an 'OFF' treatment", [input.featureFlagDefinition.name])
 }
 
-deny[msg] {
+deny contains msg if {
 	input.featureFlagDefinition.defaultTreatment != "OFF"
 	msg := sprintf("Feature Flag Definition '%s' default treatment must be 'OFF', got '%s'", [input.featureFlagDefinition.name, input.featureFlagDefinition.defaultTreatment])
 }
 
-deny[msg] {
+deny contains msg if {
 	some i
 	treatment := input.featureFlagDefinition.treatments[i]
 	treatment.description == ""
 	msg := sprintf("Feature Flag Definition '%s' treatment '%s' must have a description", [input.featureFlagDefinition.name, treatment.name])
 }
 
-has_treatment(name) {
+has_treatment(name) if {
 	input.featureFlagDefinition.treatments[_].name == name
 }
 ```
@@ -200,7 +208,9 @@ input.entityMetadata                        # same structure as featureFlag
 ```rego
 package fme_environment
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	not regex.match("^[a-z][a-z0-9_]*$", input.fmeEnvironment.name)
 	msg := sprintf("FME Environment name '%s' must start with lowercase letter and contain only lowercase letters, numbers, and underscores", [input.fmeEnvironment.name])
 }
@@ -232,12 +242,14 @@ input.flag.services[i]
 ```rego
 package flag
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	input.flag.defaultOnVariation != "false"
 	msg := sprintf("flag '%s' on-variation must be 'false'", [input.flag.name])
 }
 
-deny[msg] {
+deny contains msg if {
 	input.flag.defaultOffVariation != "false"
 	msg := sprintf("flag '%s' off-variation must be 'false'", [input.flag.name])
 }
@@ -250,7 +262,9 @@ deny[msg] {
 ```rego
 package fme_feature_flags
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.entityMetadata.changeTrigger != "delete"
   not input.featureFlag.description
   msg := sprintf(
@@ -259,7 +273,7 @@ deny[msg] {
   )
 }
 
-deny[msg] {
+deny contains msg if {
   input.entityMetadata.changeTrigger != "delete"
   input.featureFlag.description == ""
   msg := sprintf(
@@ -276,7 +290,9 @@ deny[msg] {
 ```rego
 package fme_feature_flags
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.featureFlag.status == "ACTIVE"
   count(input.entityMetadata.owners) == 0
   msg := sprintf(
@@ -293,7 +309,9 @@ deny[msg] {
 ```rego
 package fme_feature_flags
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.entityMetadata.changeTrigger == "create"
   not regex.match("^FME-[0-9]+-.*", input.featureFlag.name)
   msg := sprintf(
@@ -310,7 +328,9 @@ deny[msg] {
 ```rego
 package fme_feature_flags
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.entityMetadata.changeTrigger == "archive"
   last_traffic_ns := time.parse_rfc3339_ns(input.featureFlag.lastTrafficDate)
   now_ns := time.now_ns()
@@ -332,7 +352,9 @@ deny[msg] {
 ```rego
 package fme_feature_flag_definitions
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.entityMetadata.changeTrigger != "delete"
   some i
   input.featureFlagDefinition.treatments[i].defaultTreatment == true
@@ -351,7 +373,9 @@ deny[msg] {
 ```rego
 package fme_feature_flag_definitions
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.featureFlagDefinition.environmentName == "Production"
   count(input.featureFlagDefinition.flagSets) == 0
   msg := sprintf(
@@ -370,7 +394,9 @@ deny[msg] {
 ```rego
 package feature_flags
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   prod := input.flag.envProperties[_]
   prod.environment == "production"
   prod.state == "on"
@@ -388,7 +414,9 @@ deny[msg] {
 ```rego
 package feature_flags
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.flag.kind != "boolean"
   msg := sprintf("Flag '%s' isn't of type 'boolean'", [input.flag.name])
 }
@@ -401,7 +429,9 @@ deny[msg] {
 ```rego
 package feature_flags
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   not regex.match("[FFM|OPA|CI|CD]+[-][1-9][0-9]?", input.flag.name)
   msg := sprintf("Flag name '%s' doesn't contain a Jira ticket number", [input.flag.name])
 }

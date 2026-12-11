@@ -26,6 +26,8 @@ input.sqlStatements[]                        # array of SQL statement strings
 ```rego
 package db_sql
 
+import rego.v1
+
 jdbc_databases := [
   "jdbc:sqlserver",
   "jdbc:mysql",
@@ -33,7 +35,7 @@ jdbc_databases := [
   "jdbc:oracle:thin"
 ]
 
-deny[msg] {
+deny contains msg if {
   db_type := input.dbInstance.type
   array_contains(jdbc_databases, db_type)
   statement := input.sqlStatements[_]
@@ -41,7 +43,7 @@ deny[msg] {
   msg := sprintf("Dropping of table is not allowed. Statement: '%s'", [statement])
 }
 
-array_contains(arr, elem) {
+array_contains(arr, elem) if {
   arr[_] = elem
 }
 ```
@@ -53,7 +55,9 @@ array_contains(arr, elem) {
 ```rego
 package db_sql
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   statement := input.sqlStatements[_]
   regex.match("(?i)create\\s+table", statement)
   table_name := extract_table_name(statement)
@@ -61,13 +65,13 @@ deny[msg] {
   msg := sprintf("Table name '%s' exceeds maximum length of 10 characters", [table_name])
 }
 
-extract_table_name(statement) = name {
+extract_table_name(statement) := name if {
   regex.match("(?i)create\\s+table\\s+\\w+\\.\\w+", statement)
   parts := regex.find_all_string_submatch_n("(?i)create\\s+table\\s+\\w+\\.(\\w+)", statement, 1)
   name := parts[0][1]
 }
 
-extract_table_name(statement) = name {
+extract_table_name(statement) := name if {
   not regex.match("(?i)create\\s+table\\s+\\w+\\.\\w+", statement)
   parts := regex.find_all_string_submatch_n("(?i)create\\s+table\\s+(\\w+)", statement, 1)
   name := parts[0][1]
@@ -81,7 +85,9 @@ extract_table_name(statement) = name {
 ```rego
 package db_sql
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   statement := input.sqlStatements[_]
   regex.match("(?i)create\\s+schema", statement)
   parts := regex.find_all_string_submatch_n("(?i)create\\s+schema\\s+(\\w+)", statement, 1)
@@ -98,6 +104,8 @@ deny[msg] {
 ```rego
 package db_sql
 
+import rego.v1
+
 system_patterns := [
   "sys.",
   "information_schema.",
@@ -107,7 +115,7 @@ system_patterns := [
   "sysusers"
 ]
 
-deny[msg] {
+deny contains msg if {
   statement := input.sqlStatements[_]
   pattern := system_patterns[_]
   contains(lower(statement), pattern)
@@ -122,9 +130,11 @@ deny[msg] {
 ```rego
 package db_sql
 
+import rego.v1
+
 max_statements := 50
 
-deny[msg] {
+deny contains msg if {
   count(input.sqlStatements) > max_statements
   msg := sprintf("Transaction contains %d statements, exceeding the maximum of %d", [count(input.sqlStatements), max_statements])
 }
@@ -137,8 +147,10 @@ deny[msg] {
 ```rego
 package db_sql
 
+import rego.v1
+
 # Oracle: block user/role creation and profile/tablespace modifications
-deny[msg] {
+deny contains msg if {
   contains(input.dbInstance.type, "oracle")
   statement := input.sqlStatements[_]
   regex.match("(?i)(create|alter|drop)\\s+(user|role|profile|tablespace)", lower(statement))
@@ -146,7 +158,7 @@ deny[msg] {
 }
 
 # SQL Server: block system stored procedures and user management
-deny[msg] {
+deny contains msg if {
   contains(input.dbInstance.type, "sqlserver")
   statement := input.sqlStatements[_]
   regex.match("(?i)(sp_addrolemember|sp_droprolemember|sp_addlogin|sp_droplogin)", lower(statement))
@@ -154,7 +166,7 @@ deny[msg] {
 }
 
 # All databases: block granting permissions to PUBLIC role
-deny[msg] {
+deny contains msg if {
   statement := input.sqlStatements[_]
   regex.match("(?i)(grant|revoke).*\\bpublic\\b", lower(statement))
   msg := sprintf("Granting/revoking permissions to PUBLIC role is not allowed: '%s'", [statement])

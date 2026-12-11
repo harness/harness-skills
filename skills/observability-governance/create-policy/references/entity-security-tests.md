@@ -43,22 +43,21 @@ input[i].outcome.issues[j].reachability          # "reachable", "not_reachable",
 ```rego
 package securityTests
 
-import future.keywords.in
-import future.keywords.if
+import rego.v1
 
 deny_list := fill_defaults([
   { "severity": {"value": "Info", "operator": "=="} },
   { "severity": {"value": "Low", "operator": "=="} }
 ])
 
-deny[msg] {
+deny contains msg if {
   item = deny_list_violations[i][j]
   issue := item.issue
   violation = item.violation
   msg := sprintf("Vulnerability ['%s'] matches deny list '%s'", [issue.title, violation])
 }
 
-deny_list_violations[violations] {
+deny_list_violations contains violations if {
     input[i].name == "securityTestData"
     issue := input[i].outcome.issues[j]
     violations := [x |
@@ -96,7 +95,7 @@ num_compare(a, ">", b) := a > b
 num_compare(a, null, b) := a == b if { b != null }
 num_compare(a, null, null) := true
 
-remove_null(obj) := filtered {
+remove_null(obj) := filtered if {
   filtered := {x | x := obj[_]; x.value != null}
 }
 
@@ -104,7 +103,7 @@ default_ri(issue) := issue.details.referenceIdentifiers if {
     count(issue.details.referenceIdentifiers) != 0
 } else := [{"id": "", "type": ""}]
 
-fill_defaults(obj) := list {
+fill_defaults(obj) := list if {
     defaults := {
         "title": {"value": null, "operator": null},
         "maxOccurrences": {"value": null, "operator": null},
@@ -124,7 +123,9 @@ fill_defaults(obj) := list {
 ```rego
 package securityTests
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input[i].name == "output"
   code_coverage := to_number(input[i].outcome.outputVariables.CODE_COVERAGE)
   code_coverage < 50.0
@@ -139,7 +140,9 @@ deny[msg] {
 ```rego
 package securityTests
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input[i].name == "output"
   failures := to_number(input[i].outcome.outputVariables.EXTERNAL_POLICY_FAILURES)
   failures > 0
@@ -154,12 +157,11 @@ deny[msg] {
 ```rego
 package securityTests
 
-import future.keywords.in
-import future.keywords.if
+import rego.v1
 
 maxReachableIssuesCount := 0
 
-deny[msg] {
+deny contains msg if {
   input[i].name == "securityTestData"
   reachable_issues := [issue |
     some issue in input[i].outcome.issues
@@ -177,14 +179,13 @@ deny[msg] {
 ```rego
 package securityTests
 
-import future.keywords.in
-import future.keywords.if
+import rego.v1
 
 max_issues := 0
 epss_threshold := 90.0
 epss_percentile_threshold := 90.0
 
-deny[msg] {
+deny contains msg if {
   unique_issue_ids := {issue.id |
     some i, j
     input[i].name == "securityTestData"
@@ -198,7 +199,7 @@ deny[msg] {
   msg := sprintf("Found %d issue(s) exceeding EPSS thresholds (score > %.1f, percentile > %.1f)", [issue_count, epss_threshold, epss_percentile_threshold])
 }
 
-round_off(score) := result {
+round_off(score) := result if {
   result = round(score * 1000) / 10.0
 }
 ```
@@ -210,8 +211,7 @@ round_off(score) := result {
 ```rego
 package securityTests
 
-import future.keywords.in
-import future.keywords.if
+import rego.v1
 
 deny_list := [
   { "name": "APP_CRITICAL", "value": 0, "operator": ">" },
@@ -220,7 +220,7 @@ deny_list := [
   { "name": "BASE_HIGH", "value": 0, "operator": ">" }
 ]
 
-deny[msg] {
+deny contains msg if {
   input[i].name == "output"
   output_variables := input[i].outcome.outputVariables
   not ignore_base_vulns(output_variables)
@@ -231,7 +231,7 @@ deny[msg] {
   msg := sprintf("Pipeline blocked: Output Variable '%s' = %s violates threshold %v %v", [ov_name, output_variables[ov_name], rule.operator, rule.value])
 }
 
-ignore_base_vulns(output_variables) {
+ignore_base_vulns(output_variables) if {
   status := output_variables["BASE_IMAGE_APPROVED"]
   lower(status) == "true"
 }

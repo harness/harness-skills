@@ -32,7 +32,9 @@ input[i].oss_risk.score                     # integer
 ```rego
 package firewall
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   pkg := input[_]
   cve := pkg.cves[_]
   cve.impact.base_score > 9.0
@@ -47,16 +49,18 @@ deny[msg] {
 ```rego
 package firewall
 
+import rego.v1
+
 blocked_licenses := ["GPL-2.0", "GPL-3.0", "AGPL-3.0"]
 
-deny[msg] {
+deny contains msg if {
   pkg := input[_]
   license := pkg.licenses[_]
   is_blocked(license)
   msg := sprintf("Package '%s@%s' has blocked license '%s'", [pkg.name, pkg.version, license])
 }
 
-is_blocked(license) {
+is_blocked(license) if {
   blocked := blocked_licenses[_]
   license == blocked
 }
@@ -69,11 +73,11 @@ is_blocked(license) {
 ```rego
 package firewall
 
-import future.keywords.if
+import rego.v1
 
 max_age_days := 730
 
-deny[msg] {
+deny contains msg if {
   pkg := input[_]
   release_ns := time.parse_rfc3339_ns(pkg.release_date)
   now_ns := time.now_ns()
@@ -90,15 +94,17 @@ deny[msg] {
 ```rego
 package firewall
 
+import rego.v1
+
 blocked_risk_levels := ["critical", "high"]
 
-deny[msg] {
+deny contains msg if {
   pkg := input[_]
-  contains(blocked_risk_levels, pkg.oss_risk.level)
+  list_contains(blocked_risk_levels, pkg.oss_risk.level)
   msg := sprintf("Package '%s@%s' has '%s' OSS risk level (score: %d)", [pkg.name, pkg.version, pkg.oss_risk.level, pkg.oss_risk.score])
 }
 
-contains(arr, elem) {
+list_contains(arr, elem) if {
   arr[_] = elem
 }
 ```

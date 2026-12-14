@@ -28,8 +28,11 @@ MCP: `harness_create` with `resource_type: chaos_risk_scan`.
 }
 ```
 
-- `repoURL` is normalised to `host/org/repo`, with no scheme, no credentials
-  and no `.git` suffix.
+- `repoURL` is normalised to `host/org/repo`, with no scheme, no credentials,
+  no `.git` suffix, and no `127.0.0.1:<port>/proxy/` broker prefix.
+- A pull request scan uses `scanType` `CIRiskScan` and sets
+  `scope` `pullRequest`, `pullRequestNumber`, and `targetBranch`. A scan with
+  no pull request number stays `CodeRepository`.
 - `linkedServices` is optional. Each entry links a module path to an existing
   Harness chaos service. A module with no link is matched to the
   CodeRepository chaos service whose `repoURL` and `module` match. A module

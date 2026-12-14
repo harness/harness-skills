@@ -23,7 +23,7 @@ from collections import defaultdict
 from typing import Callable, Dict, List, Optional, Tuple
 
 from _common import (
-    SUPPRESSION_RE, git, git_or_none, is_excluded, normalize_repo_url, write_json,
+    SUPPRESSION_RE, git, git_or_none, is_excluded, normalize_repo_url, service_label, write_json,
 )
 
 MAX_FILE_BYTES = 1_000_000
@@ -397,6 +397,18 @@ def scan_file(path: str, text: str, language: Optional[str], module: str) -> Lis
     return facts
 
 
+def _module_record(module: dict, repo_url: Optional[str], monorepo: bool) -> dict:
+    identity, name = service_label(repo_url or "", module["path"], monorepo)
+    return {
+        "path": module["path"],
+        "languages": sorted(module["languages"]),
+        "markers": sorted(module["markers"]),
+        "frontend": module["frontend"],
+        "serviceIdentity": identity,
+        "serviceName": name,
+    }
+
+
 def fact(kind, language, module, path, start, end, snippet, attrs) -> dict:
     return {
         "kind": kind, "language": language, "module": module,
@@ -465,10 +477,12 @@ def build_inventory(repo: str, max_per_kind: int, since: str = "") -> dict:
         counts[module][kind] = len(items)
         kept.extend(items[:max_per_kind] if kind != "suppression" else items)
 
+    repo_url = normalize_repo_url(remote)
+    monorepo = len(modules) > 1
     return {
         "repo": {
             "root": repo,
-            "repoURL": normalize_repo_url(remote),
+            "repoURL": repo_url,
             "branch": branch if branch != "HEAD" else None,
             "commitSHA": commit,
             "dirty": dirty,
@@ -476,7 +490,7 @@ def build_inventory(repo: str, max_per_kind: int, since: str = "") -> dict:
             "baseCommit": base_commit,
         },
         "modules": [
-            {"path": m["path"], "languages": sorted(m["languages"]), "markers": sorted(m["markers"]), "frontend": m["frontend"]}
+            _module_record(m, repo_url, monorepo)
             for m in (modules[p] for p in module_paths)
         ],
         "facts": kept,

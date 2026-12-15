@@ -1,0 +1,91 @@
+# hcli -> harness command map. Flags not listed under a command are unchanged.
+# Format: see rules.md. Plugin commands are provided by the bundled harness binary.
+
+# Removed wherever they appear (see rules.md, Authentication).
+remove_flags:
+  - --endpoint
+  - --api-key
+  - --account-id
+  - --org-id
+  - --project-id
+  - --legacy-endpoint
+  - --legacy-api-key
+
+# Root hcli flags and env vars.
+global:
+  flags:
+    --verbose: --debug
+    --log-level: manual
+  env:
+    HCLI_VERBOSE: manual
+
+commands:
+  - hcli: annotate
+    harness: execute annotate
+
+  - hcli: errors validate
+    harness: execute error:validate
+
+  - hcli: errors evaluate
+    harness: execute error:evaluate
+    env:
+      HCLI_CACHE_DIR: HARNESS_ERRORS_CACHE_DIR
+
+  - hcli: cov analyze
+    harness: execute coverage:analyze
+
+  - hcli: cov upload
+    harness: push coverage
+
+  - hcli: cov wait-until
+    harness: execute coverage:wait_until
+    flags:
+      --timeout: --wait-timeout   # --timeout is a different, global flag in harness
+
+  - hcli: artifact upload
+    harness: push pipeline_artifact
+    flags:
+      --timeout: remove           # no per-command timeout in harness
+
+  - hcli: artifact download
+    harness: pull pipeline_artifact
+    flags:
+      --timeout: remove
+
+  - hcli: htx
+    harness: execute htx
+    flags:
+      --enable-coverage: manual
+      --disable-coverage: manual
+
+  - hcli: htx print-hashes
+    status: error
+    message: Deprecated. Not for use in production or scripts. No replacement.
+
+  - hcli: test-reports upload
+    harness: push test_report
+    args: "each <path> becomes `--files <path>`"
+
+  - hcli: test-management set
+    harness: update test-marking
+
+  - hcli: test-management flaky get
+    harness: get flaky-test
+
+  - hcli: test-management quarantine get
+    harness: get quarantined-test
+
+  - hcli: test-management policy get
+    harness: get test-policy
+
+  - hcli: test-management policy set
+    harness: update test-policy
+
+  - hcli: agents download
+    harness: create test-agent
+
+  - hcli: agents setup
+    harness: update test-agent
+
+  - hcli: identity token
+    harness: create identity-token

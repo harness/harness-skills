@@ -51,6 +51,7 @@ Plugin `harness-pipelines`, folder `skills/pipelines/`.
 | `/debug-pipeline` | Diagnose pipeline execution failures |
 | `/enable-code-coverage` | Onboard repositories to Harness Code Coverage with PR gating and baseline triggers |
 | `/manage-freeze-windows` | Create, toggle, and manage deployment freeze windows and the project-level global freeze |
+| `/migrate-hcli` | Rewrite hcli commands in pipelines and scripts to harness CLI commands |
 | `/migrate-pipeline` | Convert v0 pipelines to v1 format |
 | `/run-pipeline` | Execute and monitor pipeline runs |
 

@@ -30,7 +30,7 @@ The tables below are generated from `skills/categories.json` and each skill's fr
 
 ### Harness Pipelines & Execution
 
-Plugin `harness-pipelines` (9 skills), folder `skills/pipelines/`.
+Plugin `harness-pipelines` (10 skills), folder `skills/pipelines/`.
 Install in Claude Code: `/plugin install harness-pipelines --marketplace harness/harness-skills`.
 
 | Skill | Invoke in Claude Code | Description |
@@ -42,6 +42,7 @@ Install in Claude Code: `/plugin install harness-pipelines --marketplace harness
 | [debug-pipeline](skills/pipelines/debug-pipeline/SKILL.md) | `/harness-pipelines:debug-pipeline` | Diagnose pipeline execution failures |
 | [enable-code-coverage](skills/pipelines/enable-code-coverage/SKILL.md) | `/harness-pipelines:enable-code-coverage` | Onboard repositories to Harness Code Coverage with PR gating and baseline triggers |
 | [manage-freeze-windows](skills/pipelines/manage-freeze-windows/SKILL.md) | `/harness-pipelines:manage-freeze-windows` | Create, toggle, and manage deployment freeze windows and the project-level global freeze |
+| [migrate-hcli](skills/pipelines/migrate-hcli/SKILL.md) | `/harness-pipelines:migrate-hcli` | Rewrite hcli commands in pipelines and scripts to harness CLI commands |
 | [migrate-pipeline](skills/pipelines/migrate-pipeline/SKILL.md) | `/harness-pipelines:migrate-pipeline` | Convert v0 pipelines to v1 format |
 | [run-pipeline](skills/pipelines/run-pipeline/SKILL.md) | `/harness-pipelines:run-pipeline` | Execute and monitor pipeline runs |
 

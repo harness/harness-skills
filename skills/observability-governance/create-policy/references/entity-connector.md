@@ -4,6 +4,8 @@
 ## Root path: `input.entity` + `input.metadata`
 ## Valid actions: `onsave`
 
+No sample input in policy-mgmt for this type; call `harness_get` on a real entity or ask the user for a sample, and confirm paths with a dry run. Policy set type and action: [policy-set-types.md](policy-set-types.md).
+
 ## Schema (common fields)
 
 ```
@@ -43,14 +45,16 @@ input.metadata.projectMetadata.orgIdentifier
 ```rego
 package connector
 
-allowed_types = ["K8sCluster", "Git", "DockerRegistry"]
+import rego.v1
 
-deny[msg] {
+allowed_types := ["K8sCluster", "Git", "DockerRegistry"]
+
+deny contains msg if {
   not array_contains(allowed_types, input.entity.type)
   msg := sprintf("Connector type '%s' is not allowed", [input.entity.type])
 }
 
-array_contains(arr, elem) {
+array_contains(arr, elem) if {
   arr[_] = elem
 }
 ```
@@ -60,9 +64,11 @@ array_contains(arr, elem) {
 ```rego
 package connector
 
-forbidden_words = ["test", "temp", "dummy"]
+import rego.v1
 
-deny[msg] {
+forbidden_words := ["test", "temp", "dummy"]
+
+deny contains msg if {
   name := lower(input.entity.name)
   word := forbidden_words[_]
   contains(name, word)
@@ -75,13 +81,15 @@ deny[msg] {
 ```rego
 package connector
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.entity.type == "Aws"
   not has_admin_role
   msg := sprintf("Only admins can create AWS connectors. Connector: '%s'", [input.entity.name])
 }
 
-has_admin_role {
+has_admin_role if {
   some i
   input.metadata.roleAssignmentMetadata[i].roleIdentifier == "_account_admin"
 }
@@ -92,7 +100,9 @@ has_admin_role {
 ```rego
 package connector
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.entity.spec.executeOnDelegate == false
   msg := sprintf("Connector '%s' must use delegate execution", [input.entity.name])
 }
@@ -104,12 +114,13 @@ deny[msg] {
 
 ```rego
 package connector
-import future.keywords.in
+
+import rego.v1
 
 connectorType := "K8sCluster"
 allowedAuthTypes := ["UsernamePassword"]
 
-deny[msg] {
+deny contains msg if {
   cType := input.entity.type
   aType := input.entity.spec.credential.spec.auth.type
   cType == connectorType
@@ -125,17 +136,19 @@ deny[msg] {
 ```rego
 package connector
 
+import rego.v1
+
 connectorType := "K8sCluster"
 AllowedUserGroups := ["_project_all_users"]
 
-deny[msg] {
+deny contains msg if {
   cType := input.entity.type
   cType == connectorType
   not has_allowed_group(input.metadata.userGroups)
   msg := sprintf("Only user groups %s are allowed for connector type %s", [AllowedUserGroups, cType])
 }
 
-has_allowed_group(userGroups) {
+has_allowed_group(userGroups) if {
   identifier := userGroups[_].identifier
   AllowedUserGroups[_] = identifier
 }
@@ -148,7 +161,9 @@ has_allowed_group(userGroups) {
 ```rego
 package connector
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   not regex.match("[Cheetah|Tiger|Lion]\\s[-]\\s[a-zA-Z0-9\\s]+", input.entity.name)
   msg := sprintf("Connector name '%s' must follow the correct naming convention 'Team - Account'", [input.entity.name])
 }

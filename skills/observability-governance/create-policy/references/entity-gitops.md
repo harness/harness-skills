@@ -52,6 +52,8 @@ input.metadata.principalType                                     # "USER"
 ```rego
 package gitopsApplication
 
+import rego.v1
+
 blocked_namespaces := [
     "kube-system",
     "kube-public",
@@ -65,23 +67,23 @@ blocked_namespaces := [
     "logging"
 ]
 
-is_blocked_namespace(ns) {
+is_blocked_namespace(ns) if {
     blocked_namespaces[_] == ns
 }
 
-deny[msg] {
+deny contains msg if {
     ns := input.gitopsApplication.app.spec.destination.namespace
     is_blocked_namespace(ns)
     msg := sprintf("Application '%s' cannot deploy to protected namespace '%s'", [input.gitopsApplication.name, ns])
 }
 
-deny[msg] {
+deny contains msg if {
     ns := input.gitopsApplication.app.spec.destination.namespace
     startswith(ns, "kube-")
     msg := sprintf("Application '%s' cannot deploy to Kubernetes reserved namespace '%s'", [input.gitopsApplication.name, ns])
 }
 
-deny[msg] {
+deny contains msg if {
     ns := input.gitopsApplication.app.spec.destination.namespace
     startswith(ns, "openshift-")
     msg := sprintf("Application '%s' cannot deploy to OpenShift reserved namespace '%s'", [input.gitopsApplication.name, ns])
@@ -95,15 +97,17 @@ deny[msg] {
 ```rego
 package gitopsApplication
 
+import rego.v1
+
 required_labels := ["harness.io/serviceRef", "harness.io/envRef"]
 
-deny[msg] {
+deny contains msg if {
     label := required_labels[_]
     not input.gitopsApplication.app.metadata.labels[label]
     msg := sprintf("Application '%s' is missing required label '%s'", [input.gitopsApplication.name, label])
 }
 
-deny[msg] {
+deny contains msg if {
     label := required_labels[_]
     input.gitopsApplication.app.metadata.labels[label] == ""
     msg := sprintf("Application '%s' has empty value for required label '%s'", [input.gitopsApplication.name, label])
@@ -117,16 +121,18 @@ deny[msg] {
 ```rego
 package gitopsApplication
 
+import rego.v1
+
 stable_branches := ["master", "main", "release"]
 
-deny[msg] {
+deny contains msg if {
     startswith(input.gitopsApplication.app.metadata.name, "prod")
     rev := input.gitopsApplication.app.spec.source.targetRevision
     not is_stable_revision(rev)
     msg := sprintf("Production app '%s' must use a stable target revision, got '%s'", [input.gitopsApplication.name, rev])
 }
 
-deny[msg] {
+deny contains msg if {
     startswith(input.gitopsApplication.app.metadata.name, "prod")
     source := input.gitopsApplication.app.spec.sources[_]
     rev := source.targetRevision
@@ -134,11 +140,11 @@ deny[msg] {
     msg := sprintf("Production app '%s' has source with unstable revision '%s'", [input.gitopsApplication.name, rev])
 }
 
-is_stable_revision(rev) {
+is_stable_revision(rev) if {
     stable_branches[_] == rev
 }
 
-is_stable_revision(rev) {
+is_stable_revision(rev) if {
     regex.match(`^v?\d+\.\d+\.\d+`, rev)
 }
 ```
@@ -150,7 +156,9 @@ is_stable_revision(rev) {
 ```rego
 package gitopsApplication
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
     input.metadata.action == "onsync"
     ts := input.metadata.timestamp
     hour := (ts / 3600) % 24
@@ -158,7 +166,7 @@ deny[msg] {
     msg := sprintf("Application '%s' cannot sync after 6 PM UTC", [input.gitopsApplication.name])
 }
 
-deny[msg] {
+deny contains msg if {
     input.metadata.action == "onsync"
     ts := input.metadata.timestamp
     hour := (ts / 3600) % 24

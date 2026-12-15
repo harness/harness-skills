@@ -18,6 +18,15 @@ input[i].packageOriginatorName             # supplier, e.g. "Organization: Red H
 input[i].filterTags[j]                     # image layer tags, e.g. ["BASE", "APP", "DISTRO"]
 ```
 
+## Output Contract
+
+SBOM enforcement does not read `deny`. Every official SBOM policy defines two outputs:
+
+- `deny_list_violations`: entries of `{"type": "deny", "rule": <rule>, "violations": [<package uuid>, ...]}`.
+- `allow_list_violations`: entries of `{"type": "allow", "rule": <rules>, "violations": [<package uuid>, ...]}`.
+
+Both keys must exist even when a policy uses only one list; define the unused one as `[]`. Keep the `#### DO NOT CHANGE THE FOLLOWING SCRIPT ####` block of the official policies and edit only the lists above it.
+
 ## Deny List Pattern
 
 The standard SBOM policy uses configurable deny/allow lists with operators:
@@ -38,8 +47,7 @@ The standard SBOM policy uses configurable deny/allow lists with operators:
 ```rego
 package sbom
 
-import future.keywords.if
-import future.keywords.in
+import rego.v1
 
 deny_list := fill_default_deny_rules([
   {
@@ -62,7 +70,7 @@ allow_list := {
   "suppliers": [],
 }
 
-deny_list_violations[violations] {
+deny_list_violations contains violations if {
   some deny_rule in deny_list
   violations := [x |
     x := {
@@ -121,7 +129,7 @@ semver_compare(a, ">=<=", b) if {
   semver.compare(a, ys[1]) <= 0
 }
 
-version_to_semver(version) = output if {
+version_to_semver(version) := output if {
     parts := split(version, "-")
     numeric := parts[0]
     numParts := split(numeric, ".")
@@ -131,7 +139,7 @@ version_to_semver(version) = output if {
     output := with_remainder(normalized, remainder)
 }
 
-version_to_semver(version) = output if {
+version_to_semver(version) := output if {
     parts := split(version, "-")
     numeric := parts[0]
     numParts := split(numeric, ".")
@@ -141,7 +149,7 @@ version_to_semver(version) = output if {
     output := with_remainder(normalized, remainder)
 }
 
-version_to_semver(version) = output if {
+version_to_semver(version) := output if {
     parts := split(version, "-")
     numeric := parts[0]
     numParts := split(numeric, ".")
@@ -150,10 +158,10 @@ version_to_semver(version) = output if {
     output := with_remainder(numeric, remainder)
 }
 
-version_to_semver(version) = output if { version == null; output := null }
+version_to_semver(version) := output if { version == null; output := null }
 
-with_remainder(base, remainder) = concat("-", array.concat([base], remainder)) if count(remainder) > 0
-with_remainder(base, remainder) = base if count(remainder) == 0
+with_remainder(base, remainder) := concat("-", array.concat([base], remainder)) if count(remainder) > 0
+with_remainder(base, remainder) := base if count(remainder) == 0
 
 fill_default_deny_rules(obj) := list if {
   defaults := {
@@ -174,8 +182,7 @@ fill_default_deny_rules(obj) := list if {
 ```rego
 package sbom
 
-import future.keywords.if
-import future.keywords.in
+import rego.v1
 
 allow_list := {
   "licenses": [
@@ -185,6 +192,22 @@ allow_list := {
   ],
   "purls": [],
   "suppliers": [],
+}
+
+# No deny rules, but the key must exist for the evaluator.
+deny_list_violations := []
+
+allow_list_violations contains violations if {
+  allow_rules_licenses := object.get(allow_list, "licenses", [])
+  count(allow_rules_licenses) > 0
+  violations := [x |
+    x := {
+      "type": "allow",
+      "rule": allow_rules_licenses,
+      "violations": allow_rules_licenses_violations(allow_rules_licenses),
+    }
+  ]
+  count(violations) > 0
 }
 
 allow_rules_licenses_violations(rules) := violating_packages if {

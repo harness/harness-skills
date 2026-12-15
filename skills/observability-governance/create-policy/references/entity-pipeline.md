@@ -68,7 +68,7 @@ Because of this recursive nesting, a policy that only checks `steps[j].step` wil
 
 **Approach 1: Use OPA's `walk()` to find all steps regardless of nesting depth:**
 ```rego
-deny[msg] {
+deny contains msg if {
   [path, value] = walk(input.pipeline)
   path[count(path) - 1] == "step"
   value.type == "HarnessApproval"
@@ -80,13 +80,13 @@ deny[msg] {
 **Approach 2: Write separate rules for each nesting level (explicit but verbose):**
 ```rego
 # Direct step
-deny[msg] { step := input.pipeline.stages[_].stage.spec.execution.steps[_].step; check(step); msg := format(step) }
+deny contains msg if { step := input.pipeline.stages[_].stage.spec.execution.steps[_].step; check(step); msg := format(step) }
 # Step in step group
-deny[msg] { step := input.pipeline.stages[_].stage.spec.execution.steps[_].stepGroup.steps[_].step; check(step); msg := format(step) }
+deny contains msg if { step := input.pipeline.stages[_].stage.spec.execution.steps[_].stepGroup.steps[_].step; check(step); msg := format(step) }
 # Step in parallel
-deny[msg] { step := input.pipeline.stages[_].stage.spec.execution.steps[_].parallel[_].step; check(step); msg := format(step) }
+deny contains msg if { step := input.pipeline.stages[_].stage.spec.execution.steps[_].parallel[_].step; check(step); msg := format(step) }
 # Step in step group inside parallel
-deny[msg] { step := input.pipeline.stages[_].stage.spec.execution.steps[_].parallel[_].stepGroup.steps[_].step; check(step); msg := format(step) }
+deny contains msg if { step := input.pipeline.stages[_].stage.spec.execution.steps[_].parallel[_].stepGroup.steps[_].step; check(step); msg := format(step) }
 ```
 
 **Approach 1 (`walk`) is strongly recommended** for any policy that needs to find steps across all nesting levels.
@@ -474,22 +474,24 @@ input.pipeline.stages[i].stage.spec.serviceDependencies[j]
 ```rego
 package pipeline
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	stage := all_stages[_]
 	stage.type == "Deployment"
 	not stage_has_approval(stage)
 	msg := sprintf("deployment stage '%s' does not have a HarnessApproval step", [stage.name])
 }
 
-all_stages[stage] {
+all_stages contains stage if {
 	stage := input.pipeline.stages[_].stage
 }
 
-all_stages[stage] {
+all_stages contains stage if {
 	stage := input.pipeline.stages[_].parallel[_].stage
 }
 
-stage_has_approval(stage) {
+stage_has_approval(stage) if {
 	[_, value] = walk(stage.spec.execution)
 	value.type == "HarnessApproval"
 }
@@ -502,7 +504,9 @@ stage_has_approval(stage) {
 ```rego
 package pipeline
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	stage := all_stages[_]
 	stage.type == "Deployment"
 	required_step := required_steps[_]
@@ -510,17 +514,17 @@ deny[msg] {
 	msg := sprintf("deployment stage '%s' is missing required step '%s'", [stage.name, required_step])
 }
 
-required_steps = ["JiraUpdate", "HarnessApproval"]
+required_steps := ["JiraUpdate", "HarnessApproval"]
 
-all_stages[stage] {
+all_stages contains stage if {
 	stage := input.pipeline.stages[_].stage
 }
 
-all_stages[stage] {
+all_stages contains stage if {
 	stage := input.pipeline.stages[_].parallel[_].stage
 }
 
-stage_has_step_type(stage, step_type) {
+stage_has_step_type(stage, step_type) if {
 	[_, value] = walk(stage.spec.execution)
 	value.type == step_type
 }
@@ -533,7 +537,9 @@ stage_has_step_type(stage, step_type) {
 ```rego
 package pipeline
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	stage := all_stages[_]
 	stage.type == "Deployment"
 	env_id := get_environment_id(stage)
@@ -541,25 +547,25 @@ deny[msg] {
 	msg := sprintf("deployment stage '%s' cannot be deployed to environment '%s'", [stage.name, env_id])
 }
 
-allowed_environments = ["demoprod", "stage"]
+allowed_environments := ["demoprod", "stage"]
 
-all_stages[stage] {
+all_stages contains stage if {
 	stage := input.pipeline.stages[_].stage
 }
 
-all_stages[stage] {
+all_stages contains stage if {
 	stage := input.pipeline.stages[_].parallel[_].stage
 }
 
-get_environment_id(stage) = id {
+get_environment_id(stage) := id if {
 	id := stage.spec.environment.environmentRef
 }
 
-get_environment_id(stage) = id {
+get_environment_id(stage) := id if {
 	id := stage.spec.infrastructure.environment.identifier
 }
 
-array_contains(arr, elem) {
+array_contains(arr, elem) if {
 	arr[_] = elem
 }
 ```
@@ -571,7 +577,9 @@ array_contains(arr, elem) {
 ```rego
 package pipeline
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	stage := all_stages[_]
 	stage.type == "Deployment"
 	[path, value] = walk(stage.spec.execution)
@@ -580,17 +588,17 @@ deny[msg] {
 	msg := sprintf("deployment stage '%s' has forbidden '%s' step '%s'", [stage.name, value.type, value.name])
 }
 
-forbidden_steps = ["ShellScript"]
+forbidden_steps := ["ShellScript"]
 
-all_stages[stage] {
+all_stages contains stage if {
 	stage := input.pipeline.stages[_].stage
 }
 
-all_stages[stage] {
+all_stages contains stage if {
 	stage := input.pipeline.stages[_].parallel[_].stage
 }
 
-array_contains(arr, elem) {
+array_contains(arr, elem) if {
 	arr[_] = elem
 }
 ```
@@ -602,7 +610,9 @@ array_contains(arr, elem) {
 ```rego
 package pipeline
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	[_, step] = walk(input.pipeline)
 	step.type == "ShellScript"
 	shell := step.spec.source.spec.script
@@ -611,7 +621,7 @@ deny[msg] {
 	msg := sprintf("shell step '%s' uses forbidden command '%s': %s", [step.name, forbidden_commands[j].label, lines[i]])
 }
 
-forbidden_commands = [
+forbidden_commands := [
 	{"regex": "^rm|\\srm\\s", "label": "rm"},
 	{"regex": "ls|\\sls\\s", "label": "ls"},
 ]
@@ -624,7 +634,9 @@ forbidden_commands = [
 ```rego
 package pipeline
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	[_, step] = walk(input.pipeline)
 	step.type == "K8sRollingDeploy"
 	step.timeout
@@ -632,7 +644,7 @@ deny[msg] {
 	msg := sprintf("step '%s' has timeout under 10m", [step.identifier])
 }
 
-deny[msg] {
+deny contains msg if {
 	[_, step] = walk(input.pipeline)
 	step.type == "K8sRollingDeploy"
 	not step.timeout
@@ -647,7 +659,9 @@ deny[msg] {
 ```rego
 package pipeline
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	stage := all_stages[_]
 	stage.type == "CI"
 	[_, step] = walk(stage.spec.execution)
@@ -656,11 +670,11 @@ deny[msg] {
 	msg := sprintf("CI stage '%s' cannot push images to host '%s'", [stage.name, step.spec.host])
 }
 
-all_stages[stage] {
+all_stages contains stage if {
 	stage := input.pipeline.stages[_].stage
 }
 
-all_stages[stage] {
+all_stages contains stage if {
 	stage := input.pipeline.stages[_].parallel[_].stage
 }
 ```
@@ -672,36 +686,38 @@ all_stages[stage] {
 ```rego
 package pipeline
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	stage := all_stages[_]
 	stage.type == "CI"
 	not stage_has_security_step(stage)
 	msg := sprintf("CI stage '%s' does not have a required security test step", [stage.name])
 }
 
-deny[msg] {
+deny contains msg if {
 	stage := all_stages[_]
 	stage.type == "Security"
 	not stage_has_security_step(stage)
 	msg := sprintf("Security stage '%s' does not have a required security test step", [stage.name])
 }
 
-security_steps = ["AquaTrivy", "Bandit", "BlackDuck", "BurpScan", "Checkmarx", "Grype", "Mend", "Nikto", "Nmap", "Prowler", "Qualys", "Snyk", "Sonarqube", "Veracode", "Zap"]
+security_steps := ["AquaTrivy", "Bandit", "BlackDuck", "BurpScan", "Checkmarx", "Grype", "Mend", "Nikto", "Nmap", "Prowler", "Qualys", "Snyk", "Sonarqube", "Veracode", "Zap"]
 
-all_stages[stage] {
+all_stages contains stage if {
 	stage := input.pipeline.stages[_].stage
 }
 
-all_stages[stage] {
+all_stages contains stage if {
 	stage := input.pipeline.stages[_].parallel[_].stage
 }
 
-stage_has_security_step(stage) {
+stage_has_security_step(stage) if {
 	[_, value] = walk(stage.spec.execution)
 	array_contains(security_steps, value.type)
 }
 
-array_contains(arr, elem) {
+array_contains(arr, elem) if {
 	arr[_] = elem
 }
 ```
@@ -713,7 +729,9 @@ array_contains(arr, elem) {
 ```rego
 package pipeline
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	[_, step] = walk(input.pipeline)
 	step.type == "HarnessApproval"
 	step.spec.approvers.disallowPipelineExecutor != true
@@ -728,7 +746,9 @@ deny[msg] {
 ```rego
 package pipeline
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	group := input.pipeline.stages[i].parallel
 	stage := group[_].stage
 	stage.type == "Deployment"
@@ -736,18 +756,18 @@ deny[msg] {
 	msg := sprintf("deployment stage '%s' is in a parallel group at index %d without an Approval stage before it", [stage.name, i])
 }
 
-deny[msg] {
+deny contains msg if {
 	input.pipeline.stages[i].stage.type == "Deployment"
 	not has_approval_before(i)
 	msg := sprintf("deployment stage '%s' (index %d) does not have an Approval stage before it", [input.pipeline.stages[i].stage.name, i])
 }
 
-has_approval_before(i) {
+has_approval_before(i) if {
 	i > 0
 	input.pipeline.stages[i - 1].stage.type == "Approval"
 }
 
-has_approval_before(i) {
+has_approval_before(i) if {
 	i > 0
 	input.pipeline.stages[i - 1].parallel[_].stage.type == "Approval"
 }
@@ -760,23 +780,25 @@ has_approval_before(i) {
 ```rego
 package pipeline
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	stage := all_stages[_]
 	not stage.failureStrategies
 	msg := sprintf("stage '%s' has no failure strategy defined", [stage.name])
 }
 
-deny[msg] {
+deny contains msg if {
 	stage := all_stages[_]
 	count(stage.failureStrategies) == 0
 	msg := sprintf("stage '%s' has an empty failure strategy list", [stage.name])
 }
 
-all_stages[stage] {
+all_stages contains stage if {
 	stage := input.pipeline.stages[_].stage
 }
 
-all_stages[stage] {
+all_stages contains stage if {
 	stage := input.pipeline.stages[_].parallel[_].stage
 }
 ```
@@ -788,7 +810,9 @@ all_stages[stage] {
 ```rego
 package pipeline
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
 	[path, value] = walk(input.pipeline)
 	path[count(path) - 1] == "stepGroup"
 	not value.delegateSelectors
@@ -1003,7 +1027,9 @@ deny[msg] {
 ```rego
 package pipeline
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   freezeStart := time.parse_rfc3339_ns("2022-11-18T00:00:00+00:00")
   freezeEnd := time.parse_rfc3339_ns("2022-11-20T00:00:00+00:00")
   now := time.now_ns()
@@ -1020,17 +1046,19 @@ deny[msg] {
 ```rego
 package pipeline
 
+import rego.v1
+
 stageType := "Deployment"
 template := "my_stage_template"
 
-deny[msg] {
+deny contains msg if {
   stage = input.pipeline.stages[_].stage
   stage.type == stageType
   not stage.template
   msg = sprintf("Stage '%s' has no template, it must use template '%s'", [stage.name, template])
 }
 
-deny[msg] {
+deny contains msg if {
   stage = input.pipeline.stages[_].stage
   stage.type == stageType
   stage.template.templateRef != template
@@ -1045,10 +1073,12 @@ deny[msg] {
 ```rego
 package pipeline
 
+import rego.v1
+
 template := "my_template"
 stableVersion := "1"
 
-deny[msg] {
+deny contains msg if {
   stage = input.pipeline.stages[_].stage
   stage.template.templateRef == template
   stage.template.versionLabel != stableVersion
@@ -1058,7 +1088,7 @@ deny[msg] {
   )
 }
 
-deny[msg] {
+deny contains msg if {
   stage = input.pipeline.stages[_].stage
   step = stage.spec.execution.steps[_].step
   step.template.templateRef == template
@@ -1077,7 +1107,9 @@ deny[msg] {
 ```rego
 package pipeline
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   stage = input.pipeline.stages[_].stage
   stage.type == "Deployment"
   not regex.match("^[a-z][a-z0-9-]{2,9}$", stage.name)
@@ -1092,14 +1124,16 @@ deny[msg] {
 ```rego
 package pipeline
 
-has_secret_value {
+import rego.v1
+
+has_secret_value if {
   walk(input, [_, value])
   is_string(value)
   contains(value, "<+secrets.getValue")
   not contains(value, "<+secrets.getValue(\"account.")
 }
 
-deny[msg] {
+deny contains msg if {
   has_secret_value
   msg := "Found potentially sensitive value containing 'secrets.getValue' referencing non-account-scoped secrets"
 }

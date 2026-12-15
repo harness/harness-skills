@@ -6,6 +6,8 @@
 
 ## Schema
 
+The policy-mgmt samples contain only `configFiles` and `variables`. The identity fields and `manifests` are (unverified); confirm them with a dry run.
+
 ```
 input.overrideEntity.identifier
 input.overrideEntity.name
@@ -23,6 +25,7 @@ input.overrideEntity.configFiles[i].configFile.spec.store.spec.branch
 input.overrideEntity.variables[i].name
 input.overrideEntity.variables[i].type                       # "String"
 input.overrideEntity.variables[i].value
+input.overrideEntity.variables[i].required                   # boolean
 
 input.overrideEntity.manifests[i].manifest.identifier
 input.overrideEntity.manifests[i].manifest.type              # "Values"
@@ -34,7 +37,9 @@ input.overrideEntity.manifests[i].manifest.spec.store.type
 ```rego
 package override
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.overrideEntity.configFiles[_].configFile.spec.store.type == "Github"
   msg := "Cannot override config files to fetch from Github"
 }
@@ -45,7 +50,9 @@ deny[msg] {
 ```rego
 package override
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.overrideEntity.configFiles[_].configFile.spec.store.spec.branch != "main"
   msg := "Cannot override config files to fetch from non main branch"
 }
@@ -56,15 +63,17 @@ deny[msg] {
 ```rego
 package override
 
-protected_variables = ["DB_PASSWORD", "API_KEY", "SECRET_TOKEN"]
+import rego.v1
 
-deny[msg] {
+protected_variables := ["DB_PASSWORD", "API_KEY", "SECRET_TOKEN"]
+
+deny contains msg if {
   var := input.overrideEntity.variables[_]
-  contains(protected_variables, var.name)
+  list_contains(protected_variables, var.name)
   msg := sprintf("Cannot override protected variable '%s'", [var.name])
 }
 
-contains(arr, elem) {
+list_contains(arr, elem) if {
   arr[_] = elem
 }
 ```

@@ -11,7 +11,7 @@ description: >-
   signing, cosign, provenance, attestation, CycloneDX, SPDX, supply chain policy.
 metadata:
   author: Harness
-  version: 1.0.0
+  version: 1.1.0
   mcp-server: harness-mcp-v2
   summary: SBOM generation, artifact signing, and supply chain policy enforcement
 license: Apache-2.0
@@ -72,12 +72,17 @@ Configure SBOM generation in the CI pipeline:
 
 Gather enforcement points from the user (build, push, deploy, or all stages).
 
-Define OPA policies:
-1. **Artifact Provenance** -- Require all container images to have valid Cosign signatures
-2. **SLSA Level** -- Enforce minimum SLSA level for production deployments
-3. **SBOM Requirements** -- Block deployment if SBOM is missing or unsigned
-4. **Dependency Restrictions** -- Block artifacts with banned licenses or known malicious packages
-5. **Registry Allowlist** -- Only allow artifacts from approved registries
+Pick the policy set type and action for each goal from `policy-set-types.md` in `/create-policy`. Never guess a type; there is no generic artifact type.
+
+| Goal | Policy set type and action |
+|---|---|
+| Block SBOM components by license, name, version, or supplier | `sbom`, `onstep` (SBOM enforcement; the policies inside use `sbom_enforcement`) |
+| Block malicious, vulnerable, or banned-license packages in the Dependency Firewall | `upstreamProxy`, `onEvaluation` |
+| Check signatures, provenance, or SLSA attestations | `attestation`, `onstep` (no sample input; get one from a real entity first) |
+| Control Artifact Registry uploads | `arVersion`, `onupload` |
+| Gate on scan results | `securityTests`, `onstep` |
+
+Write the Rego with `/create-policy`. It has the input schema and the fixed output contract for each type: SBOM policies emit `deny_list_violations` and `allow_list_violations`, and firewall policies build `deny` from `violations`. Save it in Rego v1 with `rego_version: "v1"`:
 
 ```
 Call MCP tool: harness_create
@@ -88,19 +93,16 @@ Parameters:
   body:
     name: "supply-chain-enforcement"
     identifier: "supply_chain_enforcement"
-    rego: |
-      package harness.supply_chain
-
-      deny[msg] {
-        not input.artifact.signed
-        msg := "Artifact must be signed with Cosign before deployment"
-      }
-
-      deny[msg] {
-        not input.artifact.sbom_attached
-        msg := "SBOM must be generated and attached to artifact"
-      }
+    rego_version: "v1"
+    rego: "<v1 source from /create-policy, with import rego.v1 after package>"
 ```
+
+Save rule:
+- If, and only if, the API returns `rego_version v1 is not enabled for this account`, retry the same body with `rego_version` omitted. The policy is stored as v0 and evaluates the same because of `import rego.v1`. Tell the user it was saved in v0 mode with v1-compatible syntax.
+- On `rego does not parse as v1`, fix the Rego and retry with `rego_version: "v1"`. Never fall back to v0 on a parse error, and never send `rego_version: "v0"` with `import rego.v1`.
+- After saving, `harness_get` the policy and report the stored `rego_version`.
+
+Then add the policy to an enabled policy set with the type and action from the table (the recipe is in `policy-set-types.md` in `/create-policy`), and `harness_get` the set to confirm `enabled: true`.
 
 ### Step 5: Set Up SBOM Storage and Dashboards
 
@@ -140,6 +142,14 @@ Enable the SSCA portal dashboard for:
 - For keyless: verify the OIDC provider (Sigstore/Fulcio) is reachable
 - For KMS: verify the service account has signing permissions on the key
 - Check that the Cosign binary version is compatible with the image format
+
+### Policy Set Errors
+- `invalid policy set type` -- Look the type up in `policy-set-types.md` in `/create-policy`; do not try variants such as `firewall`
+- `invalid action ... Valid actions are: [...]` -- Use one of the listed actions and retry once
+
+### Policy Save Errors
+- `rego_version v1 is not enabled for this account` -- Retry the same body without `rego_version` (see the save rule in Step 4)
+- `rego does not parse as v1` -- Fix the Rego syntax and retry with `rego_version: "v1"`; see `/create-policy` for v1 syntax
 
 ### Policy Blocking Deployments
 - Check which specific policy rule is triggering the deny

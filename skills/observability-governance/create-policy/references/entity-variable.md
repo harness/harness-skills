@@ -30,7 +30,9 @@ input.metadata.userGroups[i].name
 ```rego
 package variable
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   startswith(input.variable.name, "demo")
   some i
   input.metadata.roleAssignmentMetadata[i].roleIdentifier == "_project_viewer"

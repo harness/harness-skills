@@ -29,13 +29,15 @@ input.template.spec.stages[i].stage.spec.environment.infrastructureDefinitions[i
 ```rego
 package template
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   input.template.spec.stages[i].stage.type == "Deployment"
   not stages_with_approval[i]
   msg := sprintf("deployment stage '%s' does not have a HarnessApproval step", [input.template.spec.stages[i].stage.name])
 }
 
-stages_with_approval[i] {
+stages_with_approval contains i if {
   input.template.spec.stages[i].stage.spec.execution.steps[_].step.type == "HarnessApproval"
 }
 ```
@@ -45,9 +47,11 @@ stages_with_approval[i] {
 ```rego
 package template
 
-version_format = "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+import rego.v1
 
-deny[msg] {
+version_format := "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+
+deny contains msg if {
   template_version = input.template.versionLabel
   not regex.match(version_format, template_version)
   msg := sprintf("Template version '%s' must follow semantic versioning (e.g., 1.0.0)", [template_version])
@@ -59,14 +63,16 @@ deny[msg] {
 ```rego
 package template
 
-allowed_types = ["Stage", "Step", "Pipeline"]
+import rego.v1
 
-deny[msg] {
+allowed_types := ["Stage", "Step", "Pipeline"]
+
+deny contains msg if {
   not array_contains(allowed_types, input.template.type)
   msg := sprintf("Template type '%s' is not allowed", [input.template.type])
 }
 
-array_contains(arr, elem) {
+array_contains(arr, elem) if {
   arr[_] = elem
 }
 ```
@@ -78,23 +84,25 @@ array_contains(arr, elem) {
 ```rego
 package template
 
-deny[msg] {
+import rego.v1
+
+deny contains msg if {
   stage = input.template.spec.stages[_].stage
   stage.type == "Deployment"
-  not contains(allowed_environments, stage.spec.environment.infrastructureDefinitions[i].identifier)
+  not list_contains(allowed_environments, stage.spec.environment.infrastructureDefinitions[i].identifier)
   msg := sprintf("deployment stage cannot be deployed to infrastructure '%s'", [stage.spec.environment.infrastructureDefinitions[i].identifier])
 }
 
-deny[msg] {
+deny contains msg if {
   stage = input.template.spec.stages[_].stage
   stage.type == "Deployment"
   not stage.spec.environment.environmentRef
   msg := sprintf("deployment stage '%s' has no environment identifier", [stage.name])
 }
 
-allowed_environments = ["prod", "stage"]
+allowed_environments := ["prod", "stage"]
 
-contains(arr, elem) {
+list_contains(arr, elem) if {
   arr[_] = elem
 }
 ```

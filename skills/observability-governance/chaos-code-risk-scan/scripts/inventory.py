@@ -25,6 +25,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 from _common import (
     SUPPRESSION_RE, git, git_or_none, is_excluded, normalize_repo_url, service_label, write_json,
 )
+from coverage import actionable
 
 MAX_FILE_BYTES = 1_000_000
 SNIPPET_MAX_LINES = 3
@@ -506,6 +507,24 @@ def build_inventory(repo: str, max_per_kind: int, since: str = "") -> dict:
     }
 
 
+_ACTIONABLE_ATTRS = ("timeout", "backoff", "attempt_cap", "behaviour", "probe")
+
+
+def actionable_lines(inventory: dict) -> List[str]:
+    """One stderr line per actionable fact, without snippets."""
+    lines = []
+    for fact in inventory.get("facts") or []:
+        if not actionable(fact):
+            continue
+        attrs = fact.get("attrs") or {}
+        shown = " ".join("{}={}".format(key, attrs[key]) for key in _ACTIONABLE_ATTRS if key in attrs)
+        line = "actionable {} {}:{}".format(fact.get("kind"), fact.get("file"), fact.get("startLine"))
+        if shown:
+            line = "{} {}".format(line, shown)
+        lines.append(line)
+    return lines
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--repo", required=True, help="path to the git repository")
@@ -525,6 +544,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     stats = inventory["stats"]
     print("scanned {} files, {} facts ({} kept) across {} modules".format(
         stats["filesScanned"], stats["facts"], stats["factsKept"], len(inventory["modules"])), file=sys.stderr)
+    for line in actionable_lines(inventory):
+        print(line, file=sys.stderr)
     return 0
 
 

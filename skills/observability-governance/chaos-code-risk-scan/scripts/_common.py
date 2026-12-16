@@ -65,6 +65,24 @@ def is_safe_relative_path(p: str) -> bool:
     return all(seg not in ("", "..") for seg in p.split("/"))
 
 
+def pull_request_number(pr: Optional[str]) -> str:
+    """Return the pull request number, or empty when this is a code scan."""
+    text = (pr or "").strip()
+    if text.lower() == "null":
+        return ""
+    if text.isdigit() and int(text) > 0:
+        return text
+    return ""
+
+
+def scan_identity(value: Optional[str]) -> str:
+    """Return a pre-created scan identity, or empty when the text is unset."""
+    text = (value or "").strip()
+    if not text or text.lower() == "null":
+        return ""
+    return text
+
+
 def normalize_module(module: Optional[str]) -> str:
     module = (module or "").strip()
     if module.startswith("./"):

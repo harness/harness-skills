@@ -30,9 +30,41 @@ MCP: `harness_create` with `resource_type: chaos_risk_scan`.
 
 - `repoURL` is normalised to `host/org/repo`, with no scheme, no credentials,
   no `.git` suffix, and no `127.0.0.1:<port>/proxy/` broker prefix.
-- A pull request scan uses `scanType` `CIRiskScan` and sets
-  `scope` `pullRequest`, `pullRequestNumber`, and `targetBranch`. A scan with
-  no pull request number stays `CodeRepository`.
+- A pull request scan uses `scanType` `CIRiskScan` and sets `scope`
+  `pullRequest`, `pullRequestNumber`, `targetBranch`, and `baseSHA` (the
+  merge-base of the target branch and `HEAD`). A scan with no pull request
+  number stays `CodeRepository` and omits those four fields.
+- `build_payload.py` writes this body from `preflight.json`. Do not add or
+  remove fields by hand. A pull request body without `baseSHA` is rejected
+  when findings are submitted.
+- When `preflight.scanIdentity` is set, the file is only
+  `{"status": "ANALYSING", "source": {...}}` for `harness_update`. It has no
+  name and no scan type.
+
+```json
+{
+  "identity": "ci-scan-<repo>-pr-<number>-<yyyymmddhhmm>",
+  "name": "CI scan <repo> PR <number>@<short-sha>",
+  "tags": ["ci-scan"],
+  "scanType": "CIRiskScan",
+  "detectionMethod": "External",
+  "source": {
+    "codeRepository": {
+      "repoURL": "github.com/acme/payments",
+      "branch": "feature",
+      "commitSHA": "<40-char sha>",
+      "provider": "github",
+      "scope": "pullRequest",
+      "pullRequestNumber": "3",
+      "targetBranch": "main",
+      "baseSHA": "<merge-base sha>",
+      "linkedServices": [
+        { "module": ".", "chaosServiceIdentity": "payments" }
+      ]
+    }
+  }
+}
+```
 - `linkedServices` is optional. Each entry links a module path to an existing
   Harness chaos service. A module with no link is matched to the
   CodeRepository chaos service whose `repoURL` and `module` match. A module
@@ -58,11 +90,18 @@ MCP: `harness_execute` with `resource_type: chaos_risk_scan`,
       "codeLocations": [
         { "file": "services/api/charge.go", "startLine": 41, "endLine": 43, "snippet": "resp, err := http.DefaultClient.Do(req)" }
       ],
-      "callSiteCount": 7
+      "callSiteCount": 7,
+      "tags": ["ciRange:pullRequest"]
     }
-  ]
+  ],
+  "commitSHA": "<40-char sha>"
 }
 ```
+
+`tags` is only on a pull request scan, and the only value this skill sends is
+`ciRange:pullRequest`. A code scan omits `tags`. `commitSHA` is always on the
+submit body. `evidence`, `remediation`, and `resilienceTestingRec` are arrays
+of strings. A single string is rejected.
 
 ## Field rules
 
@@ -70,7 +109,7 @@ MCP: `harness_execute` with `resource_type: chaos_risk_scan`,
 |---|---|---|
 | `riskRuleId` | Exists in the fetched rule list. A custom rule must have `spec.includeInPassiveScan` true; system rules are eligible without the flag | Rule exists in scope (or is a system rule), `spec.dataSource == SourceCode`, and a custom rule has `spec.includeInPassiveScan` true |
 | `riskName`, `evidence`, `remediation` | Non-empty | Non-empty |
-| `resilienceTestingRec` | Names at least one fault from the rule | Names at least one fault from the rule's `spec.faults` |
+| `evidence`, `remediation`, `resilienceTestingRec` | Arrays of strings. A string is rejected. `resilienceTestingRec` names at least one fault from the rule | Same. `resilienceTestingRec` names at least one fault from the rule's `spec.faults` |
 | `codeLocations` | 1 to 5 entries; file inside the repo and not excluded by scope; snippet appears verbatim within the line range at `commitSHA` | 1 to 5 entries; relative path with no `..`; `1 <= startLine <= endLine`; snippet at most 2000 characters |
 | `module` | Path inside the repo, or `.` for the root | Relative path with no `..` |
 | `severity`, `category`, `riskRuleName` | Not sent | Taken from the rule; any sent value is overwritten |

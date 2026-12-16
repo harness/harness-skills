@@ -16,7 +16,7 @@ description: >-
   scan, resilience review of this service.
 metadata:
   author: Harness
-  version: 1.0.2
+  version: 1.0.3
   mcp-server: harness-mcp-v2
   module: CHAOS
   summary: Scan a code repository for chaos-provable resilience risks and report them as a risk scan
@@ -63,25 +63,20 @@ temporary directory, not in the user's repository.
 
 ### Phase 1: Scope and preflight
 
-1. Use the org and project already configured for Harness MCP. State them:
-   `Working in org=..., project=...`. Do not ask.
-2. Repository root (`$REPO`): the path the user named. Otherwise use the workspace
-   root when it is a git repo. When it is not, use the child directory of the workspace
-   (`$HARNESS_WORKSPACE`, usually `/harness`) that is a git repo with an `origin` remote.
-   A Git Clone step checks the repository out at `/harness/<repo>`, so `/harness` itself
-   is often not the git root. Stop only when no such directory exists.
-3. Run `git -C "$REPO" status --porcelain`. Evidence is validated against `HEAD`. If the tree is dirty,
-   continue and say in the summary that uncommitted files were ignored.
-4. The repository needs an `origin` remote; risks are keyed to it. Stop if it has none.
-5. CI pull request scan: when `DRONE_PULL_REQUEST` is a positive integer, this run
-   scans that pull request. Also read `DRONE_BRANCH` (the head branch),
-   `DRONE_TARGET_BRANCH`, `DRONE_COMMIT_SHA`, and `DRONE_REPO_LINK` when they are
-   set. Pass `--pr` with that number and `--target-branch` with
-   `DRONE_TARGET_BRANCH` to `build_payload.py scan`. An empty value or the text
-   `null` is a code scan; do not pass `--pr`. A code scan uses `scanType`
-   `CodeRepository`. A CI scan uses `scanType` `CIRiskScan`, `scope`
-   `pullRequest`, and `pullRequestNumber`. Do not send `CodeRepository` for a
-   pull request scan. The script sets the type; do not rewrite `scan.json`.
+Run preflight once. It resolves the repository, reads `DRONE_PULL_REQUEST` and
+`CHAOS_RISK_SCAN_ID`, and for a pull request fetches the target branch and
+records `baseSHA`. Do not run git, and do not print those variables, yourself.
+Pass `--repo` only when the user named a path.
+
+```bash
+python3 "$SKILL_DIR/scripts/preflight.py" [--repo PATH] --out "$TMP/preflight.json"
+```
+
+Stop when the script exits 1. Read the file and state
+`Working in org=<org>, project=<project>.` `$REPO` is `repo`. `scanType`
+`CIRiskScan` is a pull request scan. `CodeRepository` is a code scan. Do not
+rewrite the file. When `dirty` is true, continue and say in the summary that
+uncommitted files were ignored.
 
 ### Phase 2: Last scan of this type, then inventory
 
@@ -94,10 +89,10 @@ One code-repository custom service covers every branch of a module; reuse it
 whether this is a first scan, a diff, or a skip. Do not create another service
 because the branch changed.
 
-| Chosen type | List filter | A previous scan counts when |
+| `preflight.scanType` | List filter | A previous scan counts when |
 |---|---|---|
-| CI pull request (`DRONE_PULL_REQUEST` is a positive integer) | `scan_type: "CIRiskScan"` | `repoURL` matches and `pullRequestNumber` is this pull request |
-| Code scan | `scan_type: "CodeRepository"` | `repoURL` matches and `branch` is the current branch |
+| `CIRiskScan` | `scan_type: "CIRiskScan"` and `repo_url` | `repoURL` matches and `pullRequestNumber` is this pull request |
+| `CodeRepository` | `scan_type: "CodeRepository"` and `repo_url` | `repoURL` matches and `branch` is the current branch |
 
 `repoURL` is host/org/repo with no scheme. A scan of another pull request, or
 another branch, is not a baseline.
@@ -112,15 +107,9 @@ If that previous commit is not an ancestor of `HEAD` (a rebase, or a commit git
 cannot resolve), a diff is not possible. Inventory falls back to a full scan
 and you still create the new scan. Say that in the summary.
 
-1. Read the origin URL, the current branch, and `HEAD`:
-
-```bash
-git -C "$REPO" remote get-url origin
-git -C "$REPO" rev-parse --abbrev-ref HEAD
-git -C "$REPO" rev-parse HEAD
-```
-
-2. `harness_list(resource_type="chaos_risk_scan", filters={scan_type: "<CIRiskScan or CodeRepository from the table>", sort_field: "lastUpdated", sort_ascending: false})`.
+1. Use `repoURL`, `branch`, and `commitSHA` from `$TMP/preflight.json`. Do not
+   run git to read them again.
+2. `harness_list(resource_type="chaos_risk_scan", filters={scan_type: "<preflight scanType>", repo_url: "<preflight repoURL>", sort_field: "lastUpdated", sort_ascending: false})`.
    Take the newest scan that matches the row for this type. If a list item has
    no `source`, `harness_get` that scan. Ignore scans of the other type. A code
    scan with an empty branch matches only when no same-branch code scan exists.
@@ -151,19 +140,22 @@ python3 "$SKILL_DIR/scripts/inventory.py" --repo "$REPO" --out "$TMP/inventory.j
    inventory once with `--max-per-kind` set to that largest count. Do this
    before Phase 3.
 
-The output lists modules and facts (`kind`, `file`, `startLine`, `snippet`, `attrs`).
-Facts are candidates, not findings. Test, example, vendor, generated, tooling and
-frontend-only code is already excluded. Unchanged files are left as they were on
-the previous scan; this run does not re-judge them.
+Stderr lines that start with `actionable` are the read list (`kind`, `file`,
+`startLine`, and the deciding attrs). Do not pretty-print `inventory.json`.
+Open it only to copy a snippet into a finding. Facts are candidates, not
+findings. Test, example, vendor, generated, tooling and frontend-only code is
+already excluded. Unchanged files are left as they were on the previous scan;
+this run does not re-judge them.
 
 ### Phase 3: Fetch rules
 
 `harness_list(resource_type="chaos_risk_rule", filters={data_source: "SourceCode", include_in_passive_scan: true}, compact=false)`, all pages.
 That list is every system SourceCode rule plus this account's custom rules that opted into the passive scan. A custom rule with `spec.includeInPassiveScan` false is stored and is not used here. Do not pass an org or project: custom rules are account scoped, and a create that sends them still stores an account rule. A rule stored with an org and project is not in this list. `include_all_scope` is not a filter, so the skill cannot see it.
-Save the bodies as `{"data": [...]}` in `$TMP/rules.json`. Call
-`harness_get(resource_type="chaos_risk_rule", resource_id=<identity>)` only for
-a rule whose `spec.faults` is missing. Read
-[failure-modes.md](references/failure-modes.md) for the failure modes, faults and probe signals.
+Write the list response to `$TMP/rules.json` unchanged. Do not retype rule
+bodies. System rules in that list stay eligible when `spec.includeInPassiveScan`
+is false. Call `harness_get(resource_type="chaos_risk_rule", resource_id=<identity>)`
+only for a rule whose `spec.faults` is missing. Do not open
+[failure-modes.md](references/failure-modes.md) unless Phase 5 is creating a rule.
 
 ### Phase 4: Map facts to rules
 
@@ -180,11 +172,22 @@ Actionable facts, per `scripts/coverage.py`:
 | `retry_construct` | `backoff` is `none` or `constant`, or `attempt_cap` is not `bounded` |
 | `health_endpoint`, `serving_entrypoint`, `local_state` | always (open the file and decide) |
 
-Work module by module, not in the order you find interesting. Group the
-actionable facts by file. Read each cited file once, in one batch, and decide
-every fact in that file from that read. Open another file only when the
-mitigation lives there, such as a shared client factory or the `main` of a
-one-shot job. On a `diff` scan, do not open a file the inventory did not cite.
+Work module by module. Group the actionable facts by file. Read each cited file
+once, in one batch, and decide every fact in that file from that read. On a
+`diff` scan, do not open a file the inventory did not cite. Do not grep the
+repository.
+
+| Fact | Report | Clear |
+|---|---|---|
+| `health_endpoint`, liveness, `calls_dependency` | finding | |
+| `health_endpoint`, readiness, `static_ok` | finding | |
+| `health_endpoint`, liveness, `static_ok` | | `health_check_correct` |
+| Handler whose mux is never passed to a listener | | `not_serving_path` |
+| `serving_entrypoint` | finding, unless `Shutdown` or `signal.Notify` is in this file or `main.go` | `graceful_shutdown_present` |
+
+For shutdown, open the cited file and `main.go` only. Report a `pool_or_queue`
+fact from its snippet. Do not search for `MaxBytesReader`. Open another file
+only when the mitigation lives there, such as a shared client factory.
 For every actionable fact, look for a mitigation:
 
 - A shared client factory or `client.Timeout` set after construction, a context deadline
@@ -279,9 +282,10 @@ Write `$TMP/draft.json` as `{"findings": [...]}` using the shape in
 [evidence-contract.md](references/evidence-contract.md):
 
 - `codeLocations[].snippet` is copied verbatim from the inventory or the file at `HEAD`.
-- `resilienceTestingRec` names at least one fault from the rule's `spec.faults` and the probe signal.
+- `evidence`, `remediation`, and `resilienceTestingRec` are JSON arrays of strings. A single string is invalid. Each `resilienceTestingRec` entry names one fault from that rule's `spec.faults`.
 - `module` is the inventory module path (`.` for the root).
 - Do not send severity or category; they come from the rule.
+- If validation fails on field shape, patch `$TMP/draft.json` in place. Do not rewrite it, and do not read `validate_evidence.py`.
 
 ### Phase 7: Validate
 
@@ -369,54 +373,46 @@ look it up and reuse it.
 
 ```bash
 python3 "$SKILL_DIR/scripts/build_payload.py" scan --inventory "$TMP/inventory.json" \
-  [--link services/api=payments-api ...] \
-  [--pr "$DRONE_PULL_REQUEST" --target-branch "$DRONE_TARGET_BRANCH"] --out "$TMP/scan.json"
-python3 "$SKILL_DIR/scripts/build_payload.py" findings --findings "$TMP/valid.json" --out "$TMP/findings.json"
+  --context "$TMP/preflight.json" \
+  [--link services/api=payments-api ...] --out "$TMP/scan.json"
+python3 "$SKILL_DIR/scripts/build_payload.py" findings --findings "$TMP/valid.json" \
+  --context "$TMP/preflight.json" --out "$TMP/findings.json"
 ```
 
 Pass every remembered module as `--link MODULE=CHAOS_SERVICE_IDENTITY`. Omit a module
-that has no chaos service; its findings are not stored. Add `--pr` and
-`--target-branch` only when `DRONE_PULL_REQUEST` is a positive integer. That
-makes `scanType` `CIRiskScan`. Do not change it back to `CodeRepository`.
+that has no chaos service; its findings are not stored. Do not pass `--pr`. The
+context file sets `CodeRepository` or `CIRiskScan`, and a pull request scan includes
+`baseSHA`. Do not edit `scan.json` or `findings.json`, and do not print them.
 
-`scan.json` stores both `source.codeRepository.branch` and `commitSHA`. Confirm
-both are present before creating the scan. Omit `branch` only when `HEAD` is detached.
+When `scanMode` is `diff` and validation kept no findings, still save the scan and
+submit the findings file. That records this commit as the next baseline. Do not do
+this for `unchanged` unless `preflight.scanIdentity` is set.
 
-When `scanMode` is `diff` and validation kept no findings, still create the scan
-and submit `{"findings": []}`. That records this commit as the next baseline so
-the same diff is not read again. Do not do this for `unchanged` unless
-`CHAOS_RISK_SCAN_ID` is set.
+When `preflight.scanIdentity` is set, that scan already exists. Do not call
+`harness_create`.
 
-When `CHAOS_RISK_SCAN_ID` is set to a scan identity, that scan was created as
-QUEUED before this run. Do not call `harness_create`. An empty value or the
-text `null` means it is not set.
+1. `harness_update(resource_type="chaos_risk_scan", resource_id=<preflight.scanIdentity>, confirm=true, body=<scan.json>)`.
+   The file is `status` `ANALYSING` plus `source`.
+2. `harness_execute` `submit_findings` once on that same identity with `body=<findings.json>`.
+3. If inventory cannot run or submit fails, `harness_update` the same scan to
+   `status` `ERRORED` and set `errorMessage` to the reason. Do not create a replacement scan.
 
-1. After the clone, `harness_update` that scan with `confirm: true`,
-   `status` `ANALYSING`, and `source.codeRepository` set from the inventory
-   `repoURL` (not the raw origin): repo URL, branch, and `commitSHA`. On a
-   pull request scan also set `scope` `pullRequest`, `pullRequestNumber`, and
-   `targetBranch`. Use the previous COMPLETED scan of this branch as the diff
-   baseline.
-2. `harness_execute` `submit_findings` once on that same identity, including
-   `commitSHA`. An empty findings list still completes the scan. Submit once.
-   Then run `pr_comment.py` the same way as a newly created CI scan.
-3. If the clone is missing, inventory cannot run, or submit fails,
-   `harness_update` the same scan to `status` `ERRORED` and set `errorMessage`
-   to the reason. Do not create a replacement scan.
-
-When `CHAOS_RISK_SCAN_ID` is empty, create the scan as before:
+When `preflight.scanIdentity` is empty:
 
 1. `harness_create(resource_type="chaos_risk_scan", confirm=true, body=<scan.json>)`.
-2. `harness_execute(resource_type="chaos_risk_scan", action="submit_findings", resource_id=<identity>, body=<findings.json>)`.
-   The first successful submission completes the scan; submit once. Do not wait for a review.
+2. `harness_execute(resource_type="chaos_risk_scan", action="submit_findings", resource_id=<identity from scan.json>, body=<findings.json>)`.
+   Submit once. Do not wait for a review.
 3. If the response lists per-finding `errors`, report them. If the call fails with
    "not accepting findings", the scan was already completed; create a new scan.
-4. When this is a CI pull request scan, post the summary on the pull request
-   after findings are submitted. A code scan does not post a comment. A comment
-   failure does not undo the scan.
+
+Run `pr_comment.py` only when `preflight.scanType` is `CIRiskScan`, after findings
+are submitted. A code scan does not post a comment. A comment failure does not undo
+the scan. Do not call `api.github.com` yourself. `GITHUB_TOKEN` starting with
+`hbroker-` is the placeholder the script sends to the local broker. If the script
+prints `comment not posted` or `comment skipped`, say that in the summary and continue.
 
 ```bash
-python3 "$SKILL_DIR/scripts/pr_comment.py" --repo "$REPO" --pr "$DRONE_PULL_REQUEST" \
+python3 "$SKILL_DIR/scripts/pr_comment.py" --repo "$REPO" --pr "<preflight pullRequestNumber>" \
   --scan "$TMP/scan.json" --findings "$TMP/findings.json" \
   --rules "$TMP/rules.json" --coverage "$TMP/coverage.json"
 ```
@@ -424,28 +420,15 @@ python3 "$SKILL_DIR/scripts/pr_comment.py" --repo "$REPO" --pr "$DRONE_PULL_REQU
 After submit, `harness_get` the scan and pass `--score` with `riskSummary.score`
 when that field is present.
 
-Skip this when `DRONE_PULL_REQUEST` is empty or `null`. Do not fetch or decrypt
-a secret, and do not call `api.github.com` yourself. `GITHUB_TOKEN` starting
-with `hbroker-` is the placeholder. `pr_comment.py` sends it to the local
-broker, which inserts the real token. If the script prints `comment not posted`
-or `comment skipped`, say that in the summary and continue.
-
 ### Phase 10: Summarise
 
-Report the scan identity, branch, commit, scan mode (`full`, `diff` from
-`<baseCommit>`, or `unchanged`), saved and failed counts, the findings table, any custom
-services and chaos services created or reused, any catalog rules created, modules
-left out because onboarding failed, and dropped findings with the reason. Add the
-coverage line from `coverage.py` (actionable, covered, cleared) with each cleared
-fact's reason and mitigation, and the baseline regression result (re-reported, fixed
-in code, or none because no baseline existed). Then
-explain how to verify each risk:
-
-- A code-repository risk whose chaos service has a mapped discovered service gets an experiment recommendation for that workload and the rule's faults.
-- A risk becomes **Confirmed** when an experiment runs against the linked service with a
-  probe whose rule details reference the rule identity, and the probe fails. Hand off to
-  `chaos-experiment` to build that experiment.
-- The scan report is available via `harness_execute(resource_type="chaos_risk_scan", action="report")`.
+Report the scan identity, scan type, mode (`full`, `diff` from `<baseCommit>`, or
+`unchanged`), score, findings saved, and the coverage line (actionable, covered,
+cleared) with each cleared fact's reason. Name services or rules created, modules
+left out, and dropped findings with the reason. Do not repeat each finding's
+remediation. That text is on the finding and, for a pull request, in the comment.
+A risk becomes **Confirmed** when an experiment probe for that rule fails. Hand off
+to `chaos-experiment` for that experiment.
 
 End with this offer, naming each code-repository chaos service from this run.
 Do not list agents, services, or probes, and do not call update:
@@ -519,20 +502,18 @@ that were linked.
 
 Follow this order. The Harness submit is a few seconds; the time is spent reading source.
 
-1. Same branch, same commit: stop. Do not inventory or create a scan. When
-   `CHAOS_RISK_SCAN_ID` is set, update that scan to ANALYSING and submit an
+1. Run `preflight.py` once. Do not probe git or `DRONE_*` again.
+2. Same commit for this scan type: stop. Do not inventory or create a scan. When
+   `preflight.scanIdentity` is set, update that scan to ANALYSING and submit an
    empty findings list so it completes.
-2. Same branch, different commit: pass `--since` that scan's `commitSHA`. Inventory
-   reads only changed files. A branch with no previous scan is a full inventory.
-   Either way, reuse the custom service and chaos service for each module.
-3. Start inventory at `--max-per-kind 80`. The script default is 40. If `counts`
-   shows a kind was truncated, re-run once with a higher cap before reading source.
-4. One read per cited file, in a single batch. Decide every fact in that file from
-   that read. On a `diff` scan, do not open a file the inventory did not cite.
-5. List rules with `data_source: "SourceCode"`, `include_in_passive_scan: true`, and
-   `compact: false`. `harness_get` a rule only when `spec.faults` is absent.
+3. Different commit: pass `--since` that scan's `commitSHA`. Inventory reads only
+   changed files. No previous scan of this type is a full inventory. Reuse the
+   custom service and chaos service for each module.
+4. Read the `actionable` stderr lines. Do not pretty-print `inventory.json`.
+   One read per cited file. On a `diff` scan, do not open a file the inventory did not cite.
+5. List rules once and save the response unchanged. `harness_get` a rule only when `spec.faults` is absent.
 6. Create the missing custom services in one batch, then the chaos services in one
-   batch. Submit findings once.
+   batch. `build_payload.py` writes both JSON files. Submit findings once. Do not print them.
 
 `validate_evidence.py` reads each file once at the commit via `git show`. A scan that
 misses a risk the previous scan of that branch found erodes trust as much as a false
@@ -548,7 +529,9 @@ module and 100 per scan; the validator enforces both.
 | Custom service exists for the same repo URL and module on another branch | Reuse that custom service and its chaos service. Do not create one for this branch. Branch and commit are stored on the scan |
 | `coverage.py` reports a bad disposition | The `reason` must be from the allowed list and `mitigation` must be an existing file and line at `HEAD` |
 | Baseline scan listed but `harness_get` returns 404 | It was deleted. Run a full scan and note that no baseline existed |
-| `not a git work tree` or `/harness` is not a git repo | Set `$REPO` to the child directory that has an `origin` remote. Git Clone checks out to `/harness/<repo>` |
+| `not a git work tree` or `no git checkout with an origin remote` | `preflight.py` looks at `$HARNESS_WORKSPACE`, then a child directory that has an `origin` remote. Git Clone checks out to `/harness/<repo>` |
+| `baseSHA is required` or merge-base failed | Re-run `preflight.py`. A pull request scan cannot be created until `origin/<target>` is fetched and `baseSHA` is the merge-base |
+| `must be an array of strings` | `evidence`, `remediation`, and `resilienceTestingRec` are JSON arrays. Patch the draft. Do not read the validator |
 | Baseline commit is not an ancestor of HEAD | Inventory falls back to a full scan. This happens after a rebase or on a branch with no previous scan |
 | `the repository has no origin remote` | Add an `origin` remote; risks are keyed by repo URL |
 | Stored repo URL starts with `127.0.0.1/proxy/` | Use inventory `repo.repoURL`. The git broker prefix is not the repository |

@@ -60,7 +60,10 @@ def check_text(finding: dict) -> Optional[str]:
         if len(finding.get(field) or "") > MAX_TEXT:
             return "{} is longer than {} characters".format(field, MAX_TEXT)
     for field in BULLET_FIELDS:
-        bullets = [b.strip() for b in finding.get(field) or [] if isinstance(b, str) and b.strip()]
+        raw = finding.get(field)
+        if isinstance(raw, str) or (raw is not None and not isinstance(raw, list)):
+            return "{} must be an array of strings".format(field)
+        bullets = [b.strip() for b in raw or [] if isinstance(b, str) and b.strip()]
         if not bullets:
             return "{} is empty".format(field)
         if len(bullets) > MAX_BULLETS:

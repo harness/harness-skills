@@ -16,7 +16,7 @@ description: >-
   scan, resilience review of this service.
 metadata:
   author: Harness
-  version: 1.0.3
+  version: 1.0.6
   mcp-server: harness-mcp-v2
   module: CHAOS
   summary: Scan a code repository for chaos-provable resilience risks and report them as a risk scan
@@ -65,18 +65,20 @@ temporary directory, not in the user's repository.
 
 Run preflight once. It resolves the repository, reads `DRONE_PULL_REQUEST` and
 `CHAOS_RISK_SCAN_ID`, and for a pull request fetches the target branch and
-records `baseSHA`. Do not run git, and do not print those variables, yourself.
+records `baseSHA`. Do not run git, change git config, call the git proxy, or print
+those variables yourself. If preflight exits 1, stop.
 Pass `--repo` only when the user named a path.
 
 ```bash
 python3 "$SKILL_DIR/scripts/preflight.py" [--repo PATH] --out "$TMP/preflight.json"
 ```
 
-Stop when the script exits 1. Read the file and state
+Stop when the script exits 1. Read the file once and state
 `Working in org=<org>, project=<project>.` `$REPO` is `repo`. `scanType`
-`CIRiskScan` is a pull request scan. `CodeRepository` is a code scan. Do not
-rewrite the file. When `dirty` is true, continue and say in the summary that
-uncommitted files were ignored.
+`CIRiskScan` is a pull request scan. `CodeRepository` is a code scan. An empty
+`scanIdentity` means create the scan in Phase 9. Do not read `CHAOS_RISK_SCAN_ID`
+again, and do not open `preflight.py`. Do not rewrite the file. When `dirty` is
+true, continue and say in the summary that uncommitted files were ignored.
 
 ### Phase 2: Last scan of this type, then inventory
 
@@ -124,7 +126,7 @@ and you still create the new scan. Say that in the summary.
 python3 "$SKILL_DIR/scripts/inventory.py" --repo "$REPO" --out "$TMP/inventory.json" --max-per-kind 80 [--since COMMIT]
 ```
 
-4. Read `repo.scanMode` before opening any file. The same-commit case already
+4. The stderr line starts with `scanMode`. Use that. The same-commit case already
    stopped in step 2; these are the two modes that continue:
 
 - `diff` — facts cover only files changed since `repo.baseCommit`. Map and submit
@@ -135,24 +137,27 @@ python3 "$SKILL_DIR/scripts/inventory.py" --repo "$REPO" --out "$TMP/inventory.j
   is the same skip as step 2. Do not fetch rules, create services, or create a
   scan. Stop. A code scan of this commit does not make a CI run unchanged.
 
-5. Before opening any source file, compare `counts` with the facts kept. If any
-   module and kind has a higher count than the facts kept for it, re-run
-   inventory once with `--max-per-kind` set to that largest count. Do this
-   before Phase 3.
+5. If that line says `truncated=yes`, re-run inventory once with a higher
+   `--max-per-kind` before Phase 3. `truncated=none` means every fact was kept.
 
-Stderr lines that start with `actionable` are the read list (`kind`, `file`,
+Stderr lines that start with `module` give the path and `service=` identity for
+`--link`. Lines that start with `actionable` are the read list (`kind`, `file`,
 `startLine`, and the deciding attrs). Do not pretty-print `inventory.json`.
-Open it only to copy a snippet into a finding. Facts are candidates, not
-findings. Test, example, vendor, generated, tooling and frontend-only code is
-already excluded. Unchanged files are left as they were on the previous scan;
-this run does not re-judge them.
+Open a cited source file once, decide every fact in it, and write the draft.
+Do not print the inventory, and do not repeat the analysis. Open `inventory.json`
+only to copy a snippet into a finding. Facts are candidates, not findings.
+Test, example, vendor, generated, tooling and frontend-only code is already
+excluded. Unchanged files are left as they were on the previous scan; this run
+does not re-judge them.
 
 ### Phase 3: Fetch rules
 
 `harness_list(resource_type="chaos_risk_rule", filters={data_source: "SourceCode", include_in_passive_scan: true}, compact=false)`, all pages.
 That list is every system SourceCode rule plus this account's custom rules that opted into the passive scan. A custom rule with `spec.includeInPassiveScan` false is stored and is not used here. Do not pass an org or project: custom rules are account scoped, and a create that sends them still stores an account rule. A rule stored with an org and project is not in this list. `include_all_scope` is not a filter, so the skill cannot see it.
-Write the list response to `$TMP/rules.json` unchanged. Do not retype rule
-bodies. System rules in that list stay eligible when `spec.includeInPassiveScan`
+Write `$TMP/rules.json` as `{"items":[...]}`. Each item keeps `identity`, `name`,
+`severity`, and `spec` with `faults`, `isSystem`, `includeInPassiveScan`, and
+`dataSource` set to `["SourceCode"]`. Omit `prompt`, `description`, and `tags`.
+System rules in that list stay eligible when `spec.includeInPassiveScan`
 is false. Call `harness_get(resource_type="chaos_risk_rule", resource_id=<identity>)`
 only for a rule whose `spec.faults` is missing. Do not open
 [failure-modes.md](references/failure-modes.md) unless Phase 5 is creating a rule.
@@ -278,14 +283,16 @@ rule-authoring.md applies only when the user asked to add or edit a rule on its 
 
 ### Phase 6: Draft findings
 
-Write `$TMP/draft.json` as `{"findings": [...]}` using the shape in
-[evidence-contract.md](references/evidence-contract.md):
+Write `$TMP/draft.json` as `{"findings": [...]}`. Each finding has these keys:
+`riskRuleId`, `riskName`, `description`, `impact`, `module`, `evidence`,
+`remediation`, `resilienceTestingRec`, `codeLocations`, `callSiteCount`.
+`riskRuleId` is the rule `identity`. Do not use `ruleIdentity`.
 
 - `codeLocations[].snippet` is copied verbatim from the inventory or the file at `HEAD`.
 - `evidence`, `remediation`, and `resilienceTestingRec` are JSON arrays of strings. A single string is invalid. Each `resilienceTestingRec` entry names one fault from that rule's `spec.faults`.
 - `module` is the inventory module path (`.` for the root).
 - Do not send severity or category; they come from the rule.
-- If validation fails on field shape, patch `$TMP/draft.json` in place. Do not rewrite it, and do not read `validate_evidence.py`.
+- If validation fails, the reason names the field. Patch that field in `$TMP/draft.json`. Do not rewrite the file, and do not read `validate_evidence.py`, `_common.py`, or [evidence-contract.md](references/evidence-contract.md).
 
 ### Phase 7: Validate
 
@@ -382,7 +389,9 @@ python3 "$SKILL_DIR/scripts/build_payload.py" findings --findings "$TMP/valid.js
 Pass every remembered module as `--link MODULE=CHAOS_SERVICE_IDENTITY`. Omit a module
 that has no chaos service; its findings are not stored. Do not pass `--pr`. The
 context file sets `CodeRepository` or `CIRiskScan`, and a pull request scan includes
-`baseSHA`. Do not edit `scan.json` or `findings.json`, and do not print them.
+`baseSHA`. The scan command prints `identity=`. Use that value. The findings
+command prints `findings=<count>`. Do not pretty-print either JSON file.
+Pass `findings.json` once as the submit body.
 
 When `scanMode` is `diff` and validation kept no findings, still save the scan and
 submit the findings file. That records this commit as the next baseline. Do not do
@@ -400,25 +409,25 @@ When `preflight.scanIdentity` is set, that scan already exists. Do not call
 When `preflight.scanIdentity` is empty:
 
 1. `harness_create(resource_type="chaos_risk_scan", confirm=true, body=<scan.json>)`.
-2. `harness_execute(resource_type="chaos_risk_scan", action="submit_findings", resource_id=<identity from scan.json>, body=<findings.json>)`.
+2. `harness_execute(resource_type="chaos_risk_scan", action="submit_findings", resource_id=<printed identity>, body=<findings.json>)`.
    Submit once. Do not wait for a review.
 3. If the response lists per-finding `errors`, report them. If the call fails with
    "not accepting findings", the scan was already completed; create a new scan.
 
 Run `pr_comment.py` only when `preflight.scanType` is `CIRiskScan`, after findings
-are submitted. A code scan does not post a comment. A comment failure does not undo
-the scan. Do not call `api.github.com` yourself. `GITHUB_TOKEN` starting with
-`hbroker-` is the placeholder the script sends to the local broker. If the script
-prints `comment not posted` or `comment skipped`, say that in the summary and continue.
+are submitted. `harness_get` the scan first and pass `--score` with
+`riskSummary.score`. Posting before that get leaves the score as not available.
+A code scan does not post a comment. A comment failure does not undo the scan.
+Do not call `api.github.com` yourself. `GITHUB_TOKEN` starting with `hbroker-`
+is the placeholder the script sends to the local broker. If the script prints
+`comment not posted` or `comment skipped`, say that in the summary and continue.
 
 ```bash
 python3 "$SKILL_DIR/scripts/pr_comment.py" --repo "$REPO" --pr "<preflight pullRequestNumber>" \
   --scan "$TMP/scan.json" --findings "$TMP/findings.json" \
-  --rules "$TMP/rules.json" --coverage "$TMP/coverage.json"
+  --rules "$TMP/rules.json" --coverage "$TMP/coverage.json" \
+  --score "<riskSummary.score>"
 ```
-
-After submit, `harness_get` the scan and pass `--score` with `riskSummary.score`
-when that field is present.
 
 ### Phase 10: Summarise
 
@@ -511,7 +520,7 @@ Follow this order. The Harness submit is a few seconds; the time is spent readin
    custom service and chaos service for each module.
 4. Read the `actionable` stderr lines. Do not pretty-print `inventory.json`.
    One read per cited file. On a `diff` scan, do not open a file the inventory did not cite.
-5. List rules once and save the response unchanged. `harness_get` a rule only when `spec.faults` is absent.
+5. List rules once. Save the trimmed `rules.json` from Phase 3, including `spec.dataSource`. `harness_get` a rule only when `spec.faults` is absent.
 6. Create the missing custom services in one batch, then the chaos services in one
    batch. `build_payload.py` writes both JSON files. Submit findings once. Do not print them.
 

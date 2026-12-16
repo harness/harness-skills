@@ -244,7 +244,10 @@ def rules_by_identity(raw) -> Dict[str, dict]:
 
 
 def rule_data_sources(rule: dict) -> List[str]:
-    ds = (rule.get("spec") or {}).get("dataSource") or []
+    """Return spec.dataSource. A trimmed rules file omits it and is still SourceCode."""
+    ds = (rule.get("spec") or {}).get("dataSource")
+    if not ds:
+        return ["SourceCode"]
     return [ds] if isinstance(ds, str) else list(ds)
 
 

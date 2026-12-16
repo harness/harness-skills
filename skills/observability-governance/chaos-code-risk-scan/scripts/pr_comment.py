@@ -18,7 +18,7 @@ import sys
 import urllib.error
 import urllib.request
 
-from _common import normalize_repo_url
+from _common import normalize_repo_url, unwrap_list
 
 _SEVERITY_ORDER = ("Critical", "High", "Medium", "Low")
 _TOP_SEVERITIES = ("Critical", "High")
@@ -30,11 +30,7 @@ _DEFAULT_BROKER = "http://127.0.0.1:8443"
 
 def _rule_severity(rules: dict) -> dict:
     found = {}
-    rows = []
-    if isinstance(rules, dict):
-        rows = rules.get("data") or rules.get("rules") or rules.get("content") or []
-    elif isinstance(rules, list):
-        rows = rules
+    rows = unwrap_list(rules, "items", "data", "rules", "content")
     for rule in rows:
         if not isinstance(rule, dict):
             continue

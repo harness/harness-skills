@@ -71,14 +71,32 @@ def classify(pr_raw: str, target_raw: str, scan_id_raw: str) -> dict:
     }
 
 
-def merge_base(repo: str, target: str) -> str:
-    if not target:
-        raise SystemExit("error: DRONE_TARGET_BRANCH is required for a pull request scan")
+def broker_rejected_v2(detail: str) -> bool:
+    """The in-cluster git broker answers protocol v2 with HTTP 400."""
+    text = (detail or "").lower()
+    return "400" in text or "acknowledgment" in text
+
+
+def fetch_target(repo: str, target: str) -> None:
+    """Fetch one branch. Retry once with git protocol v0; do not change repo config."""
     try:
         git(repo, "fetch", "--depth=1", "origin", target)
+        return
+    except subprocess.CalledProcessError as exc:
+        detail = (exc.stderr or "").strip() or "git fetch failed"
+        if not broker_rejected_v2(detail):
+            raise SystemExit("error: could not fetch origin/{}: {}".format(target, detail))
+    try:
+        git(repo, "-c", "protocol.version=0", "fetch", "--depth=1", "origin", target)
     except subprocess.CalledProcessError as exc:
         detail = (exc.stderr or "").strip() or "git fetch failed"
         raise SystemExit("error: could not fetch origin/{}: {}".format(target, detail))
+
+
+def merge_base(repo: str, target: str) -> str:
+    if not target:
+        raise SystemExit("error: DRONE_TARGET_BRANCH is required for a pull request scan")
+    fetch_target(repo, target)
     ref = "origin/{}".format(target)
     try:
         return git(repo, "merge-base", "HEAD", ref).strip()

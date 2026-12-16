@@ -510,6 +510,14 @@ def build_inventory(repo: str, max_per_kind: int, since: str = "") -> dict:
 _ACTIONABLE_ATTRS = ("timeout", "backoff", "attempt_cap", "behaviour", "probe")
 
 
+def module_lines(inventory: dict) -> List[str]:
+    """One stderr line per module, with the service identity used for --link."""
+    lines = []
+    for module in inventory.get("modules") or []:
+        lines.append("module {} service={}".format(module.get("path"), module.get("serviceIdentity")))
+    return lines
+
+
 def actionable_lines(inventory: dict) -> List[str]:
     """One stderr line per actionable fact, without snippets."""
     lines = []
@@ -542,8 +550,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("warning: uncommitted changes; evidence is validated against HEAD {}".format(
             inventory["repo"]["commitSHA"][:12]), file=sys.stderr)
     stats = inventory["stats"]
-    print("scanned {} files, {} facts ({} kept) across {} modules".format(
-        stats["filesScanned"], stats["facts"], stats["factsKept"], len(inventory["modules"])), file=sys.stderr)
+    truncated = "none" if stats["facts"] == stats["factsKept"] else "yes"
+    print("scanMode {}; scanned {} files, {} facts ({} kept) across {} modules; truncated={}".format(
+        mode, stats["filesScanned"], stats["facts"], stats["factsKept"],
+        len(inventory["modules"]), truncated), file=sys.stderr)
+    for line in module_lines(inventory):
+        print(line, file=sys.stderr)
     for line in actionable_lines(inventory):
         print(line, file=sys.stderr)
     return 0

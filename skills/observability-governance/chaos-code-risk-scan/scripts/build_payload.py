@@ -180,11 +180,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     context = load_json(args.context) if args.context else None
     if args.cmd == "scan":
         number, target, base, existing = scan_request(context, args.pr, args.target_branch, args.base_sha)
-        write_json(args.out, build_scan(load_json(args.inventory), args.link, number, target, base, existing))
+        body = build_scan(load_json(args.inventory), args.link, number, target, base, existing)
+        write_json(args.out, body)
+        print("identity={}".format(existing or body.get("identity") or ""))
     else:
         validated = load_json(args.findings)
-        write_json(args.out, build_findings(
-            validated, commit_of(validated, context, args.commit), is_pull_request(context, args.pr)))
+        body = build_findings(
+            validated, commit_of(validated, context, args.commit), is_pull_request(context, args.pr))
+        write_json(args.out, body)
+        print("findings={}".format(len(body["findings"])))
     return 0
 
 

@@ -16,7 +16,7 @@ description: >-
   scan, resilience review of this service.
 metadata:
   author: Harness
-  version: 1.0.6
+  version: 1.0.7
   mcp-server: harness-mcp-v2
   module: CHAOS
   summary: Scan a code repository for chaos-provable resilience risks and report them as a risk scan
@@ -38,10 +38,28 @@ The work is split so evidence cannot be invented: scripts extract facts and
 verify snippets; you only map verified facts to rules and write the
 explanation; the server re-validates everything.
 
+## Which run this is
+
+Preflight chooses the run. Do not choose it yourself, and do not read
+`DRONE_PULL_REQUEST` or `CHAOS_RISK_SCAN_ID` yourself.
+
+| Run | `preflight.json` | Phase 9 |
+|---|---|---|
+| CI pull request, worker | `scanType` `CIRiskScan`, `scanIdentity` set | Update that scan, submit, then `pr_comment.py` |
+| Branch scan, worker | `scanType` `CodeRepository`, `scanIdentity` set | Update that scan and submit. No comment |
+| Branch scan, Cursor | `scanType` `CodeRepository`, `scanIdentity` empty | Create the scan, then submit. No comment |
+
+`scanIdentity` is the scan the UI already created. It is the scan this run
+fills. It is not a baseline. A set `scanIdentity` never means create a second scan.
+
 One prompt runs the whole flow. Do not ask the user to choose an org, project, module,
-service, rule, or to approve a create or a submit. The only stops are no git checkout
-under the workspace, a checkout with no `origin` remote, or a tool error that a single
-retry does not clear. Report those at the end; do not pause the scan to ask how to proceed.
+service, rule, or to approve a create or a submit. Stop only when there is no git
+checkout under the workspace, the checkout has no `origin` remote, or the Harness
+MCP call fails authentication (`invalid api key` or not authenticated). An
+authentication failure is not retried. Any other tool error is retried once.
+A create or update that times out, or that returns no success body, is not a
+failure yet: list that resource by identity and reuse it when it exists. Report
+a stop at the end. Do not pause the scan to ask how to proceed.
 
 Pass `confirm: true` on every `harness_create` and on the attach update below.
 If a write is blocked because no confirmation prompt could be shown, retry that
@@ -59,7 +77,10 @@ MANDATORY — Tool Result Verification:
 
 `SKILL_DIR` below is the directory containing this file. Run scripts with
 `python3 "$SKILL_DIR/scripts/<script>.py"` and keep their JSON output in a
-temporary directory, not in the user's repository.
+temporary directory, not in the user's repository. Do not pretty-print
+`inventory.json`, `scan.json`, or `findings.json`. Open `inventory.json` only
+to copy a snippet. Do not open `preflight.py`, `validate_evidence.py`, or
+[evidence-contract.md](references/evidence-contract.md).
 
 ### Phase 1: Scope and preflight
 
@@ -73,12 +94,12 @@ Pass `--repo` only when the user named a path.
 python3 "$SKILL_DIR/scripts/preflight.py" [--repo PATH] --out "$TMP/preflight.json"
 ```
 
-Stop when the script exits 1. Read the file once and state
-`Working in org=<org>, project=<project>.` `$REPO` is `repo`. `scanType`
-`CIRiskScan` is a pull request scan. `CodeRepository` is a code scan. An empty
-`scanIdentity` means create the scan in Phase 9. Do not read `CHAOS_RISK_SCAN_ID`
-again, and do not open `preflight.py`. Do not rewrite the file. When `dirty` is
-true, continue and say in the summary that uncommitted files were ignored.
+Stop when the script exits 1. Read the file once. `$REPO` is `repo`. Use the
+table above for `scanType` and `scanIdentity`. Empty `org` and `project` mean
+the MCP session scope is already set: say that, and do not ask for them or pass
+`org_id` or `project_id` on any call. Do not read `CHAOS_RISK_SCAN_ID` again,
+and do not rewrite the file. When `dirty` is true, continue and say in the
+summary that uncommitted files were ignored.
 
 ### Phase 2: Last scan of this type, then inventory
 
@@ -99,15 +120,18 @@ because the branch changed.
 `repoURL` is host/org/repo with no scheme. A scan of another pull request, or
 another branch, is not a baseline.
 
-| Previous scan of this type | What to do |
-|---|---|
-| None | Full inventory. Create a new scan of the whole tree. |
-| Same `commitSHA` as `HEAD` | Skip. Do not inventory, fetch rules, create services, or create a scan. Say which scan type, branch, pull request, and commit were already scanned, then stop. |
-| Different `commitSHA` | Diff only. Pass that commit as `--since` and scan files changed between it and `HEAD`. Create a new scan that records this commit. |
+Ignore the scan whose identity is `preflight.scanIdentity` when choosing this
+baseline. It is the scan being filled.
+
+| Previous scan of this type | `scanIdentity` empty (Cursor) | `scanIdentity` set (worker) |
+|---|---|---|
+| None | Full inventory. Phase 9 creates the scan. | Full inventory. Phase 9 updates that scan. |
+| Same `commitSHA` as `HEAD` | Stop. Do not inventory, fetch rules, create services, or create a scan. Say which scan type, branch, pull request, and commit were already scanned. | Do not fetch rules or create services. Run inventory with `--since` set to that commit, expect `scanMode unchanged`, and do not open source files. Phase 9 updates that scan and submits an empty findings list so the UI scan completes. |
+| Different `commitSHA` | Diff only. Pass that commit as `--since`. Phase 9 creates the scan. | Diff only. Pass that commit as `--since`. Phase 9 updates that scan. Do not create another. |
 
 If that previous commit is not an ancestor of `HEAD` (a rebase, or a commit git
 cannot resolve), a diff is not possible. Inventory falls back to a full scan
-and you still create the new scan. Say that in the summary.
+and Phase 9 still records the scan. Say that in the summary.
 
 1. Use `repoURL`, `branch`, and `commitSHA` from `$TMP/preflight.json`. Do not
    run git to read them again.
@@ -118,7 +142,9 @@ and you still create the new scan. Say that in the summary.
    A scan that is listed but returns 404 on `harness_get` was deleted: treat it
    as no baseline, and say so in the summary. Keep the baseline scan identity;
    Phase 4 uses it for the regression check. Compare its `commitSHA` to `HEAD`
-   and follow the table above. Stop here when they are equal.
+   and follow the table above. Stop here on an equal commit only when
+`scanIdentity` is empty. When it is set, an equal commit still continues to
+the unchanged inventory and Phase 9.
 3. Run inventory. Pass `--since <commitSHA>` only for a same-type baseline
    with a different commit. Start at `--max-per-kind 80` so a large module is not scanned twice.
 
@@ -126,16 +152,17 @@ and you still create the new scan. Say that in the summary.
 python3 "$SKILL_DIR/scripts/inventory.py" --repo "$REPO" --out "$TMP/inventory.json" --max-per-kind 80 [--since COMMIT]
 ```
 
-4. The stderr line starts with `scanMode`. Use that. The same-commit case already
-   stopped in step 2; these are the two modes that continue:
+4. The stderr line starts with `scanMode`. Use that. When `scanIdentity` is empty
+   and the baseline commit equals `HEAD`, step 2 already stopped. Otherwise:
 
 - `diff` — facts cover only files changed since `repo.baseCommit`. Map and submit
-  only those. Open only files cited by facts. Create the scan.
+  only those. Open only files cited by facts. Phase 9 records the scan.
 - `full` — this pull request or branch has no previous scan of this type, or
-  its commit cannot bound a diff. Scan the tree as usual and create the scan.
-- `unchanged` — `HEAD` is the commit already scanned for this scan type. This
-  is the same skip as step 2. Do not fetch rules, create services, or create a
-  scan. Stop. A code scan of this commit does not make a CI run unchanged.
+  its commit cannot bound a diff. Scan the tree as usual. Phase 9 records the scan.
+- `unchanged` — `HEAD` is the commit already scanned for this scan type. Do not
+  fetch rules, create services, or open source files. When `scanIdentity` is
+  empty, stop. When it is set, continue at Phase 9 and submit an empty findings
+  list to that scan. A code scan of this commit does not make a CI run unchanged.
 
 5. If that line says `truncated=yes`, re-run inventory once with a higher
    `--max-per-kind` before Phase 3. `truncated=none` means every fact was kept.
@@ -190,6 +217,11 @@ repository.
 | Handler whose mux is never passed to a listener | | `not_serving_path` |
 | `serving_entrypoint` | finding, unless `Shutdown` or `signal.Notify` is in this file or `main.go` | `graceful_shutdown_present` |
 
+`probe=ambiguous` is not a third verdict. Read the handler and apply the
+liveness or readiness row. A static handler that is only a startup or liveness
+check clears as `health_check_correct`. A static handler registered as
+readiness is a finding.
+
 For shutdown, open the cited file and `main.go` only. Report a `pool_or_queue`
 fact from its snippet. Do not search for `MaxBytesReader`. Open another file
 only when the mitigation lives there, such as a shared client factory.
@@ -230,8 +262,9 @@ Write `$TMP/dispositions.json` for every cleared fact:
 `reason` is one of `shared_factory_timeout`, `context_deadline`, `mesh_timeout`,
 `resilience_library`, `bounded_backoff`, `graceful_shutdown_present`,
 `health_check_correct`, `external_store`, `not_serving_path`, `suppressed`,
-`pattern_absent` (the match is not the risk, such as an import used only to parse;
-cite the real usage).
+`pattern_absent` (the match is not the risk: an import used only to parse, a
+build-time tool, or a file written for this run and never read back; cite the
+real usage).
 `mitigation` must point at a real file and line at `HEAD`.
 
 **Regression check against the baseline.** When Phase 2 found a baseline scan that
@@ -344,7 +377,8 @@ host is `127.0.0.1` or `localhost`. An empty module and `"."` are the same
 module. Ignore any `branch` already stored on a custom service.
 
 1. `harness_list(resource_type="custom_service", filters={type: "CodeRepository"})`.
-   Reuse the service whose normalized `repoURL` and module match, even when its
+   When a list item has no `repoURL`, `harness_get` it before treating it as a
+   non-match. Reuse the service whose normalized `repoURL` and module match, even when its
    branch differs from `HEAD` or its identity contains a branch name. When more
    than one matches, reuse the one whose identity equals that module's
    `serviceIdentity`; otherwise reuse the oldest. Do not create another.
@@ -372,7 +406,9 @@ module. Ignore any `branch` already stored on a custom service.
 Create every missing custom service in one batch, then every missing chaos service
 in one batch.
 
-If a create fails, leave that module's findings out of the submit and record the error.
+If a create times out or returns no success body, list that resource by identity
+before creating it again. Reuse it when the list shows it. If a create fails
+after that, leave that module's findings out of the submit and record the error.
 Continue with the other modules. A duplicate identity means the service already exists:
 look it up and reuse it.
 
@@ -390,8 +426,12 @@ Pass every remembered module as `--link MODULE=CHAOS_SERVICE_IDENTITY`. Omit a m
 that has no chaos service; its findings are not stored. Do not pass `--pr`. The
 context file sets `CodeRepository` or `CIRiskScan`, and a pull request scan includes
 `baseSHA`. The scan command prints `identity=`. Use that value. The findings
-command prints `findings=<count>`. Do not pretty-print either JSON file.
-Pass `findings.json` once as the submit body.
+command prints `findings=<count>`.
+The submit body is the JSON object in `findings.json`. Pass that object.
+A string, including a file reference, is rejected because `submit_findings`
+requires a record. `harness_create` and `harness_update` take the scan object
+the same way. For an `unchanged` run, write `{"valid":[]}` and pass it to the
+findings command so the body is an empty findings list with this `commitSHA`.
 
 When `scanMode` is `diff` and validation kept no findings, still save the scan and
 submit the findings file. That records this commit as the next baseline. Do not do
@@ -402,14 +442,16 @@ When `preflight.scanIdentity` is set, that scan already exists. Do not call
 
 1. `harness_update(resource_type="chaos_risk_scan", resource_id=<preflight.scanIdentity>, confirm=true, body=<scan.json>)`.
    The file is `status` `ANALYSING` plus `source`.
-2. `harness_execute` `submit_findings` once on that same identity with `body=<findings.json>`.
+2. `harness_execute` `submit_findings` once on that same identity. The body is the findings object.
 3. If inventory cannot run or submit fails, `harness_update` the same scan to
    `status` `ERRORED` and set `errorMessage` to the reason. Do not create a replacement scan.
+   A failure that says the scan is not accepting findings means it already completed:
+   do not set `ERRORED` and do not create another. Say so and stop.
 
 When `preflight.scanIdentity` is empty:
 
 1. `harness_create(resource_type="chaos_risk_scan", confirm=true, body=<scan.json>)`.
-2. `harness_execute(resource_type="chaos_risk_scan", action="submit_findings", resource_id=<printed identity>, body=<findings.json>)`.
+2. `harness_execute(resource_type="chaos_risk_scan", action="submit_findings", resource_id=<printed identity>, body=<the findings object>)`.
    Submit once. Do not wait for a review.
 3. If the response lists per-finding `errors`, report them. If the call fails with
    "not accepting findings", the scan was already completed; create a new scan.
@@ -433,7 +475,9 @@ python3 "$SKILL_DIR/scripts/pr_comment.py" --repo "$REPO" --pr "<preflight pullR
 
 Report the scan identity, scan type, mode (`full`, `diff` from `<baseCommit>`, or
 `unchanged`), score, findings saved, and the coverage line (actionable, covered,
-cleared) with each cleared fact's reason. Name services or rules created, modules
+cleared) with each cleared fact's reason. The score is `riskSummary.score` from
+`harness_get` of this scan after submit. `report.status` `FAILED` means the PDF
+was not rendered. It does not remove the findings. Name services or rules created, modules
 left out, and dropped findings with the reason. Do not repeat each finding's
 remediation. That text is on the finding and, for a pull request, in the comment.
 A risk becomes **Confirmed** when an experiment probe for that rule fails. Hand off
@@ -512,9 +556,9 @@ that were linked.
 Follow this order. The Harness submit is a few seconds; the time is spent reading source.
 
 1. Run `preflight.py` once. Do not probe git or `DRONE_*` again.
-2. Same commit for this scan type: stop. Do not inventory or create a scan. When
-   `preflight.scanIdentity` is set, update that scan to ANALYSING and submit an
-   empty findings list so it completes.
+2. Same commit and `scanIdentity` empty: stop. Same commit and `scanIdentity`
+   set: inventory with `--since` that commit (`unchanged`), update that scan to
+   ANALYSING, and submit an empty findings list. Do not read source files.
 3. Different commit: pass `--since` that scan's `commitSHA`. Inventory reads only
    changed files. No previous scan of this type is a full inventory. Reuse the
    custom service and chaos service for each module.
@@ -553,6 +597,8 @@ module and 100 per scan; the validator enforces both.
 | Rule create fails on identity | Identity must match `^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$` (no leading or trailing hyphen, at most 64 characters) and name a failure mode. The `code-` prefix is a convention, not required |
 | Rule create fails on limit | An account allows 100 custom SourceCode rules; update an overlapping rule instead, resending its `description`, `tags`, `spec.dataSource` and `spec.includeInPassiveScan` from `harness_get` |
 | Rule create returns 409 with `matches` | An existing rule covers the failure mode. During a scan use the usable match and do not resend with `confirmNewRule` |
-| `submit_findings` returns 409 | The scan is no longer accepting findings. When `CHAOS_RISK_SCAN_ID` is set, update that scan to ERRORED. Otherwise create a new scan |
+| `invalid api key` or MCP not authenticated | Stop. Do not retry and do not ask for an org or project. The session has to be authenticated |
+| `submit_findings` body rejected as a string | Pass the parsed findings object. A file path or file reference is not a record |
+| `submit_findings` returns 409 | The scan is no longer accepting findings. When `scanIdentity` is set, say it already completed and do not mark it ERRORED. When it is empty, create a new scan |
 | `chaosServiceIdentity` not found | List `chaos_service` and use an existing identity, or leave the module unlinked |
 | Mapped service gets no experiment recommendation | The link is a Kubernetes Service (`namespace:Service:name`). Re-attach the Deployment, DaemonSet, or StatefulSet whose identity is `namespace:kind:name` |

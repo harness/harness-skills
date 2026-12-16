@@ -16,7 +16,7 @@ description: >-
   scan, resilience review of this service.
 metadata:
   author: Harness
-  version: 1.0.7
+  version: 1.0.2
   mcp-server: harness-mcp-v2
   module: CHAOS
   summary: Scan a code repository for chaos-provable resilience risks and report them as a risk scan
@@ -75,9 +75,12 @@ MANDATORY — Tool Result Verification:
 
 ## Instructions
 
-`SKILL_DIR` below is the directory containing this file. Run scripts with
-`python3 "$SKILL_DIR/scripts/<script>.py"` and keep their JSON output in a
-temporary directory, not in the user's repository. Do not pretty-print
+`SKILL_DIR` is the directory containing this file. `TMP` is `/tmp/chaos-scan`.
+`REPO` is the `repo` path from preflight. Each shell command is a new process, so
+a variable set in an earlier command is empty. Set `SKILL_DIR`, `TMP`, and `REPO`
+in the same command as the script, and run that whole block as one command. Do
+not export them first, and do not run the `python3` line by itself. Keep the JSON
+in `$TMP`, not in the user's repository. Do not pretty-print
 `inventory.json`, `scan.json`, or `findings.json`. Open `inventory.json` only
 to copy a snippet. Do not open `preflight.py`, `validate_evidence.py`, or
 [evidence-contract.md](references/evidence-contract.md).
@@ -88,10 +91,10 @@ Run preflight once. It resolves the repository, reads `DRONE_PULL_REQUEST` and
 `CHAOS_RISK_SCAN_ID`, and for a pull request fetches the target branch and
 records `baseSHA`. Do not run git, change git config, call the git proxy, or print
 those variables yourself. If preflight exits 1, stop.
-Pass `--repo` only when the user named a path.
+Pass `--repo` only when the user named a path. Inventory walks the git repository that contains `--repo`, and coverage applies to every module in that repository.
 
 ```bash
-python3 "$SKILL_DIR/scripts/preflight.py" [--repo PATH] --out "$TMP/preflight.json"
+SKILL_DIR="<directory containing this file>" TMP="/tmp/chaos-scan" mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/preflight.py" [--repo PATH] --out "$TMP/preflight.json"
 ```
 
 Stop when the script exits 1. Read the file once. `$REPO` is `repo`. Use the
@@ -149,7 +152,7 @@ the unchanged inventory and Phase 9.
    with a different commit. Start at `--max-per-kind 80` so a large module is not scanned twice.
 
 ```bash
-python3 "$SKILL_DIR/scripts/inventory.py" --repo "$REPO" --out "$TMP/inventory.json" --max-per-kind 80 [--since COMMIT]
+SKILL_DIR="<directory containing this file>" TMP="/tmp/chaos-scan" REPO="<preflight repo>" mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/inventory.py" --repo "$REPO" --out "$TMP/inventory.json" --max-per-kind 80 [--since COMMIT]
 ```
 
 4. The stderr line starts with `scanMode`. Use that. When `scanIdentity` is empty
@@ -330,7 +333,7 @@ Write `$TMP/draft.json` as `{"findings": [...]}`. Each finding has these keys:
 ### Phase 7: Validate
 
 ```bash
-python3 "$SKILL_DIR/scripts/validate_evidence.py" --repo "$REPO" \
+SKILL_DIR="<directory containing this file>" TMP="/tmp/chaos-scan" REPO="<preflight repo>" mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/validate_evidence.py" --repo "$REPO" \
   --rules "$TMP/rules.json" --findings "$TMP/draft.json" --out "$TMP/valid.json"
 ```
 
@@ -341,7 +344,7 @@ Code marked `harness-chaos-ignore: <rule> <reason>` is suppressed on purpose; re
 Then run the coverage gate. It must exit 0 before you onboard or submit anything:
 
 ```bash
-python3 "$SKILL_DIR/scripts/coverage.py" --repo "$REPO" --inventory "$TMP/inventory.json" \
+SKILL_DIR="<directory containing this file>" TMP="/tmp/chaos-scan" REPO="<preflight repo>" mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/coverage.py" --repo "$REPO" --inventory "$TMP/inventory.json" \
   --findings "$TMP/valid.json" --dispositions "$TMP/dispositions.json" --out "$TMP/coverage.json"
 ```
 
@@ -415,10 +418,9 @@ look it up and reuse it.
 ### Phase 9: Create the scan and submit
 
 ```bash
-python3 "$SKILL_DIR/scripts/build_payload.py" scan --inventory "$TMP/inventory.json" \
+SKILL_DIR="<directory containing this file>" TMP="/tmp/chaos-scan" mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/build_payload.py" scan --inventory "$TMP/inventory.json" \
   --context "$TMP/preflight.json" \
-  [--link services/api=payments-api ...] --out "$TMP/scan.json"
-python3 "$SKILL_DIR/scripts/build_payload.py" findings --findings "$TMP/valid.json" \
+  [--link services/api=payments-api ...] --out "$TMP/scan.json" && python3 "$SKILL_DIR/scripts/build_payload.py" findings --findings "$TMP/valid.json" \
   --context "$TMP/preflight.json" --out "$TMP/findings.json"
 ```
 
@@ -465,7 +467,7 @@ is the placeholder the script sends to the local broker. If the script prints
 `comment not posted` or `comment skipped`, say that in the summary and continue.
 
 ```bash
-python3 "$SKILL_DIR/scripts/pr_comment.py" --repo "$REPO" --pr "<preflight pullRequestNumber>" \
+SKILL_DIR="<directory containing this file>" TMP="/tmp/chaos-scan" REPO="<preflight repo>" mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/pr_comment.py" --repo "$REPO" --pr "<preflight pullRequestNumber>" \
   --scan "$TMP/scan.json" --findings "$TMP/findings.json" \
   --rules "$TMP/rules.json" --coverage "$TMP/coverage.json" \
   --score "<riskSummary.score>"
@@ -555,7 +557,7 @@ that were linked.
 
 Follow this order. The Harness submit is a few seconds; the time is spent reading source.
 
-1. Run `preflight.py` once. Do not probe git or `DRONE_*` again.
+1. Run `preflight.py` once, as the single command in Phase 1. Do not probe git or `DRONE_*` again.
 2. Same commit and `scanIdentity` empty: stop. Same commit and `scanIdentity`
    set: inventory with `--since` that commit (`unchanged`), update that scan to
    ANALYSING, and submit an empty findings list. Do not read source files.

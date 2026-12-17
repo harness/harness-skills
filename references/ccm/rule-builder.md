@@ -16,7 +16,7 @@ Every condition follows this exact shape:
   "viewField": {
     "fieldId": "<field identifier>",
     "fieldName": "<display name>",
-    "identifier": "<COMMON|AWS|GCP|AZURE|CLUSTER|AI|LABEL_V2|BUSINESS_MAPPING|EXTERNAL_DATA>",
+    "identifier": "<COMMON|AWS|GCP|AZURE|CLUSTER|AI|OPENAI|ANTHROPIC|LABEL_V2|BUSINESS_MAPPING|EXTERNAL_DATA>",
     "identifierName": "<provider display name>"
   },
   "viewOperator": "<IN|NOT_IN|LIKE|NOT_NULL|NULL>",
@@ -137,6 +137,29 @@ and `identifierName` are both `"AI"`.
 | `genAIPrincipalId` | Principal Id |
 | `genAISubAccountId` | Sub Account ID |
 | `genAISubProvider` | Sub Provider |
+
+### OPENAI (identifierName: "OpenAI")
+
+Provider-specific OpenAI billing fields. These are distinct from the unified AI fields above; a saved UI rule can use `openaiModel` with identifier `OPENAI`.
+
+| fieldId | fieldName |
+|---------|-----------|
+| `openaiModel` | Model |
+| `openaiOrganizationId` | Organization Id |
+| `openaiProjectId` | Project Id |
+| `openaiProjectName` | Project Name |
+| `openaiUsageType` | Token Type |
+
+### ANTHROPIC (identifierName: "Anthropic")
+
+| fieldId | fieldName |
+|---------|-----------|
+| `anthropicModel` | Model |
+| `anthropicOrganizationId` | Organization Id |
+| `anthropicOrganizationName` | Organization Name |
+| `anthropicProjectId` | Project Id |
+| `anthropicProjectName` | Project Name |
+| `anthropicUsageType` | Token Type |
 
 ### Label (identifierName: "Label V2")
 

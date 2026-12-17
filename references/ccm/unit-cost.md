@@ -9,7 +9,7 @@ as the single source of truth when constructing or modifying unit cost configura
 - **Unit Metric**: A custom time-series (daily values) ingested via API — e.g., developer count, request count, flights operated
 - **Unit Cost**: The result of dividing perspective cost (numerator) by a unit metric (denominator) — e.g., $5.20/developer/day
 - **unitMetricInfo**: The configuration array on a perspective that defines one or more unit cost formulas
-- **Operand**: A building block in the formula — either a VIEW (cost from perspective) or METRIC (custom time-series)
+- **Operand**: A building block in the formula — VIEW (cost from the view), METRIC (a stored custom time-series), or DERIVED (a metric computed from a BigQuery column)
 
 ## Prerequisites
 
@@ -29,13 +29,14 @@ as the single source of truth when constructing or modifying unit cost configura
       "name": "<display name for this unit cost>",
       "kind": "DIVISION",
       "type": "COST",
+      "followViewFilters": false,
       "unitMetricNumerator": {
         "operands": [<operand>, ...],
-        "operators": ["ADD" | "SUBTRACT"] | null
+        "operators": []
       },
       "unitMetricDenominator": {
         "operands": [<operand>, ...],
-        "operators": ["ADD" | "SUBTRACT"] | null
+        "operators": []
       }
     }
   ]
@@ -45,16 +46,19 @@ as the single source of truth when constructing or modifying unit cost configura
 | Field | Required | Description |
 |-------|----------|-------------|
 | `name` | Yes | Display name for this unit cost row (max 80 chars) |
-| `kind` | Yes | `DIVISION` (numerator / denominator) or `FORMULA` (general evaluation) |
-| `type` | Yes | `COST` for standard unit cost formulas, `PERCENTAGE` for ratio/percentage formulas (e.g., cloud cost as % of revenue) |
+| `kind` | No | `DIVISION` (numerator / denominator) or `FORMULA` (general evaluation); defaults to `DIVISION` |
+| `type` | No | `COST` for standard unit cost formulas, `PERCENTAGE` for ratio/percentage formulas; defaults to `COST` |
+| `followViewFilters` | No | `true` follows the current Cost Explorer filters; `false` or omitted uses the view's saved rules. Stored METRIC operands have no cost dimensions and always use their full stored value |
 | `unitMetricNumerator` | Yes | Expression defining the cost (top of fraction) |
-| `unitMetricDenominator` | Yes | Expression defining the unit count (bottom of fraction) |
+| `unitMetricDenominator` | Yes for `DIVISION` | Expression defining the unit count (bottom of fraction); may be omitted for a standalone metric value |
 
 ### Expression Structure
 
 Both numerator and denominator have:
 - `operands`: Array of operand objects (1 or more)
-- `operators`: Array of binary operators between operands (length = operands.length - 1). Set to `null` when there is only a single operand.
+- `operators`: Array of binary operators between operands (length = operands.length - 1). For a single operand, send `[]` (the UI shape); `null` is also accepted.
+
+A view can have at most 10 unit cost rows. Each expression can have at most 2 operands.
 
 ---
 
@@ -80,7 +84,7 @@ Represents cost from the enclosing perspective, optionally narrowed by filters.
 | `filters` | No | Array of `QLCEViewFilterWrapper` objects — narrows which costs from the perspective to include |
 | `multiplier` | No | Scale factor (default 1.0) |
 
-When `filters` is omitted or empty, the operand represents the **total cost** of the perspective.
+When `filters` is omitted or empty, the VIEW operand has no extra operand-level filters; it still uses the enclosing view's rules. An empty array, as emitted by the UI, is valid.
 
 ### METRIC Operand
 
@@ -102,7 +106,29 @@ Represents daily time-series values from a unit metric.
 | `metricId` | Yes | Identifier of an existing unit metric (from `harness_list` with `resource_type: "unit_metric"`) |
 | `multiplier` | No | Scale factor (default 1.0); use 0.001 for "per 1K", 0.000001 for "per 1M". Set to `null` or omit for default. |
 
-**Note:** METRIC operands can appear in BOTH numerator and denominator. When the numerator is also a METRIC (not VIEW), the formula divides one custom time-series by another — useful for segmented unit costs where cost data is ingested as a metric per team/segment.
+**Note:** METRIC operands can appear in BOTH numerator and denominator. When the numerator is also a METRIC (not VIEW), the formula divides one custom time-series by another — useful for segmented unit costs where cost data is ingested as a metric per team/segment. Use METRIC only for a stored, MANUAL unit metric.
+
+### DERIVED Operand
+
+Represents a DERIVED unit metric computed dynamically from a BigQuery column. These metrics have no stored daily records to seed.
+
+```json
+{
+  "type": "DERIVED",
+  "operandName": "<unique label>",
+  "metricId": "<derived_unit_metric_identifier>",
+  "multiplier": 1.0
+}
+```
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `type` | Yes | Must be `"DERIVED"` |
+| `operandName` | Yes | Unique label within the expression (max 80 chars) |
+| `metricId` | Yes | Identifier of an existing DERIVED unit metric, such as `default_genai_openai_requests` |
+| `multiplier` | No | Scale factor (default 1.0); omit when no scaling is needed |
+
+DERIVED operands can appear in either expression. They have no operand-level `filters`; their query is scoped to the enclosing view. `followViewFilters: false` uses the view's saved rules, while `true` applies the current Cost Explorer filters when the UI evaluates the metric. Check the metric's `type` from `harness_list` with `resource_type: "unit_metric"` before choosing DERIVED versus METRIC.
 
 ---
 
@@ -170,7 +196,7 @@ Most common pattern: full perspective cost divided by a single metric.
       "operandName": "totalCost",
       "multiplier": null
     }],
-    "operators": null
+    "operators": []
   },
   "unitMetricDenominator": {
     "operands": [{
@@ -179,7 +205,7 @@ Most common pattern: full perspective cost divided by a single metric.
       "metricId": "developer_count",
       "multiplier": null
     }],
-    "operators": null
+    "operators": []
   }
 }
 ```
@@ -206,7 +232,7 @@ Only EC2 costs from the perspective, divided by instance count.
       }],
       "multiplier": null
     }],
-    "operators": null
+    "operators": []
   },
   "unitMetricDenominator": {
     "operands": [{
@@ -215,7 +241,7 @@ Only EC2 costs from the perspective, divided by instance count.
       "metricId": "ec2_instance_count",
       "multiplier": null
     }],
-    "operators": null
+    "operators": []
   }
 }
 ```
@@ -253,7 +279,7 @@ EC2 + EKS costs combined, divided by CPU hours.
       "metricId": "total_cpu_hours",
       "multiplier": null
     }],
-    "operators": null
+    "operators": []
   }
 }
 ```
@@ -281,7 +307,7 @@ Amortized cost minus potential savings, divided by resource count.
       "metricId": "resource_count",
       "multiplier": null
     }],
-    "operators": null
+    "operators": []
   }
 }
 ```
@@ -301,7 +327,7 @@ Use `multiplier: 0.001` on the denominator to get cost-per-thousand.
       "operandName": "apiCost",
       "multiplier": null
     }],
-    "operators": null
+    "operators": []
   },
   "unitMetricDenominator": {
     "operands": [{
@@ -310,7 +336,7 @@ Use `multiplier: 0.001` on the denominator to get cost-per-thousand.
       "metricId": "api_request_count",
       "multiplier": 0.001
     }],
-    "operators": null
+    "operators": []
   }
 }
 ```
@@ -332,7 +358,7 @@ Both numerator and denominator are custom metrics. Useful when cost per segment 
         "metricId": "total_cost_marketing",
         "multiplier": null
       }],
-      "operators": null
+      "operators": []
     },
     "unitMetricDenominator": {
       "operands": [{
@@ -341,7 +367,7 @@ Both numerator and denominator are custom metrics. Useful when cost per segment 
         "metricId": "total_vm_count_marketing",
         "multiplier": null
       }],
-      "operators": null
+      "operators": []
     }
   },
   {
@@ -355,7 +381,7 @@ Both numerator and denominator are custom metrics. Useful when cost per segment 
         "metricId": "total_cost_qa",
         "multiplier": null
       }],
-      "operators": null
+      "operators": []
     },
     "unitMetricDenominator": {
       "operands": [{
@@ -364,7 +390,7 @@ Both numerator and denominator are custom metrics. Useful when cost per segment 
         "metricId": "total_vm_count_qa",
         "multiplier": null
       }],
-      "operators": null
+      "operators": []
     }
   }
 ]
@@ -385,7 +411,7 @@ Use `multiplier: 0.01` on denominator to express as percentage.
       "operandName": "cloudCost",
       "multiplier": null
     }],
-    "operators": null
+    "operators": []
   },
   "unitMetricDenominator": {
     "operands": [{
@@ -394,10 +420,41 @@ Use `multiplier: 0.01` on denominator to express as percentage.
       "metricId": "monthly_revenue",
       "multiplier": 0.01
     }],
-    "operators": null
+    "operators": []
   }
 }
 ```
+
+### 8. DERIVED denominator — Cost per OpenAI inference
+
+This is the UI shape for a VIEW numerator and a DERIVED denominator. Empty `filters` and `operators` arrays are valid, omitted multipliers default to 1.0, and `followViewFilters: false` uses the view's saved rules.
+
+```json
+{
+  "kind": "DIVISION",
+  "name": "Cost Per Inference (OpenAI)",
+  "type": "COST",
+  "followViewFilters": false,
+  "unitMetricNumerator": {
+    "operands": [{
+      "type": "VIEW",
+      "operandName": "numerator",
+      "filters": []
+    }],
+    "operators": []
+  },
+  "unitMetricDenominator": {
+    "operands": [{
+      "type": "DERIVED",
+      "metricId": "default_genai_openai_requests",
+      "operandName": "denominator"
+    }],
+    "operators": []
+  }
+}
+```
+
+The denominator references the out-of-the-box DERIVED metric backed by `openaiNumModelRequests`; do not change it to METRIC or try to seed records for it.
 
 ---
 
@@ -493,6 +550,7 @@ then add/replace `unitMetricInfo`. (Newer MCP server versions fill omitted field
 | Cost per VM per Team | Team cost metric (METRIC) | Team VM count (METRIC) | METRIC/METRIC (Template 6) |
 | Cost per Flight | Total perspective cost (VIEW) | `flights_operated` | Simple (Template 1) |
 | Cost per Camera | Total perspective cost (VIEW) | `camera_count` | Simple (Template 1) |
+| Cost per OpenAI inference | Total view cost (VIEW) | `default_genai_openai_requests` (DERIVED) | Derived (Template 8) |
 
 ---
 
@@ -513,7 +571,8 @@ then add/replace `unitMetricInfo`. (Newer MCP server versions fill omitted field
 - Use **camelCase** for all fields: `unitMetricInfo`, `unitMetricNumerator`, `operandName`, `metricId`
 - `type`: `"COST"` for standard unit cost formulas, `"PERCENTAGE"` for ratio/percentage formulas
 - `multiplier`: set to `null` for default (1.0). Only provide a numeric value when scaling (e.g., 0.001 for per-1K)
-- `operators`: set to `null` when there is only a single operand. Only provide an array when combining multiple operands
-- `filters` is omitted (not empty array) when using full perspective cost
+- `operators`: use `[]` for a single operand (`null` is also accepted). With multiple operands, provide exactly operands.length - 1 operators
+- `filters`: omit it or send `[]` when the VIEW operand needs no extra filters; both are valid
 - Multiple entries in `unitMetricInfo` array = multiple unit cost rows on the same perspective
-- Both numerator and denominator can use either VIEW or METRIC operands — they are not restricted to specific types
+- Numerator and denominator support VIEW, METRIC, and DERIVED operands. Use METRIC for stored MANUAL metrics and DERIVED for computed metrics
+- `followViewFilters`: omit or set `false` to use saved view rules; set `true` only when the metric should follow the current Cost Explorer filters

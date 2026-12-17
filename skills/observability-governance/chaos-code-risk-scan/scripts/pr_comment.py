@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Post the CI scan summary as a GitHub pull request comment.
+"""Post or update the CI scan summary as one GitHub pull request comment.
 
 The agent image replaces GITHUB_TOKEN with an hbroker- placeholder. This
 script sends that placeholder to the in-container broker, which puts the
@@ -16,6 +16,7 @@ import os
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from _common import normalize_repo_url, unwrap_list
@@ -26,6 +27,9 @@ _RISK_LIMIT = 5
 _PROXY_ORIGIN = re.compile(r"https?://[^/]+/proxy/([^/]+)")
 _BROKER_TOKEN_PREFIX = "hbroker-"
 _DEFAULT_BROKER = "http://127.0.0.1:8443"
+_COMMENT_MARKER = "<!-- harness-ci-risk-scan -->"
+_LEGACY_HEADING = "# Harness CI Risk Scan"
+_MAX_COMMENT_PAGES = 20
 
 
 def _rule_severity(rules: dict) -> dict:
@@ -70,26 +74,8 @@ def _lines(finding: dict) -> str:
     return " (lines {})".format(", ".join(str(line) for line in seen))
 
 
-# Code tokens GitHub should render in a fixed-width span: calls, paths, and hump identifiers.
-_CODEISH = re.compile(
-    r"(?<![`\w])("
-    r"&?[A-Za-z_][\w.]*\{\}"
-    r"|[A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*)+(?:\([^)\n]{0,60}\))?"
-    r"|(?:[\w.-]+/)+[\w.-]+\.[A-Za-z0-9]+"
-    r"|/(?:[\w.*{}-]+/)+[\w.*{}-]+"
-    r"|/[A-Za-z0-9_-]+"
-    r"|[A-Za-z][a-z0-9]+(?:[A-Z][a-z0-9]+)+"
-    r"|[a-z]+(?:[A-Z][a-z0-9]+)+"
-    r")(?![`\w])"
-)
-
-
 def _md_code(value: str) -> str:
     return "`{}`".format(value.replace("`", "'"))
-
-
-def _inline_code(text: str) -> str:
-    return _CODEISH.sub(lambda match: _md_code(match.group(0)), text)
 
 
 def _file_paths(rows: list) -> list:
@@ -115,7 +101,7 @@ def _files(rows: list) -> str:
 
 def _risk_line(severity: str, finding: dict) -> str:
     name = (finding.get("riskName") or finding.get("riskRuleId") or "Risk").strip().rstrip(".")
-    sentence = _inline_code(_first_sentence(finding.get("description") or "").rstrip("."))
+    sentence = _first_sentence(finding.get("description") or "").rstrip(".")
     loc = _lines(finding)
     detail = sentence
     if loc and "(lines " not in detail:
@@ -186,13 +172,19 @@ def comment_body(scan: dict, findings: dict, rules=None, coverage=None, score=No
         )
         summary += " ({})".format(bold_counts)
     files = _files(rows)
-    actionable = None
-    if isinstance(coverage, dict):
-        actionable = (coverage.get("summary") or {}).get("actionable")
-    if actionable is not None and files:
-        summary += ", covering all **{}** actionable facts in {}".format(actionable, files)
-    elif files:
+    if files:
         summary += " in {}".format(files)
+    actionable = None
+    uncovered = None
+    if isinstance(coverage, dict):
+        cov = coverage.get("summary") or {}
+        if isinstance(cov, dict):
+            actionable = cov.get("actionable")
+            uncovered = cov.get("uncovered")
+    if actionable is not None and uncovered == 0:
+        summary += ", covering all **{}** actionable facts".format(actionable)
+    elif actionable is not None:
+        summary += ", **{}** actionable facts reviewed".format(actionable)
     summary += "."
     if score in (None, ""):
         score_line = "**RR Score:** not available."
@@ -222,7 +214,7 @@ def comment_body(scan: dict, findings: dict, rules=None, coverage=None, score=No
             scan_line += " ({})".format(status)
     else:
         scan_line = "**Scan:** not created."
-    lines.extend([scan_line, "", _commit_line(source)])
+    lines.extend([scan_line, "", _commit_line(source), "", _COMMENT_MARKER])
     return "\n".join(lines)
 
 
@@ -260,8 +252,72 @@ def broker_comment_url(path: str) -> str:
     return broker + marker + path
 
 
-def post(url: str, body: str, token: str) -> None:
-    payload = json.dumps({"body": body}).encode("utf-8")
+def _comment_id(comment: dict) -> int:
+    try:
+        return int(comment.get("id"))
+    except (TypeError, ValueError):
+        return -1
+
+
+def choose_comment(comments) -> str:
+    """Return the id of the newest scan comment, or empty when there is none.
+
+    A body that contains the hidden marker wins. Otherwise the newest comment
+    that starts with the scan heading is updated, so a comment posted before
+    the marker existed is not duplicated.
+    """
+    rows = [comment for comment in comments or [] if isinstance(comment, dict)]
+    marked = [comment for comment in rows if _COMMENT_MARKER in (comment.get("body") or "")]
+    pool = marked or [comment for comment in rows if (comment.get("body") or "").startswith(_LEGACY_HEADING)]
+    chosen = max(pool, key=_comment_id, default=None)
+    if chosen is None or _comment_id(chosen) < 0:
+        return ""
+    return str(_comment_id(chosen))
+
+
+def update_url(list_url: str, comment_id: str) -> str:
+    """Return the PATCH URL for an issue-comment list URL."""
+    marker = "/issues/"
+    head, sep, _tail = list_url.partition(marker)
+    if not sep:
+        raise ValueError("not an issue comments URL: {}".format(list_url))
+    return head + "/issues/comments/" + comment_id
+
+
+def _header(headers, name: str) -> str:
+    if headers is None:
+        return ""
+    value = headers.get(name)
+    if value:
+        return value
+    return headers.get(name.lower()) or ""
+
+
+def next_page(current_url: str, link_header: str) -> str:
+    """Return the next comments page, still on the broker when the list was."""
+    nxt = ""
+    for part in (link_header or "").split(","):
+        bits = [bit.strip() for bit in part.split(";")]
+        if not bits or not bits[0].startswith("<") or not bits[0].endswith(">"):
+            continue
+        if any(bit == 'rel="next"' for bit in bits[1:]):
+            nxt = bits[0][1:-1]
+            break
+    if not nxt:
+        return ""
+    if current_url.startswith("http://127.0.0.1") or current_url.startswith("http://localhost"):
+        parsed = urllib.parse.urlparse(nxt)
+        path = parsed.path
+        proxy = "/proxy/api.github.com"
+        if proxy in path:
+            path = path.split(proxy, 1)[1]
+        query = ("?" + parsed.query) if parsed.query else ""
+        return broker_comment_url(path) + query
+    return nxt
+
+
+def github_request(url: str, token: str, method: str, body: str = None):
+    data = None
     headers = {
         "Accept": "application/vnd.github+json",
         "Content-Type": "application/json",
@@ -270,14 +326,51 @@ def post(url: str, body: str, token: str) -> None:
     }
     if token:
         headers["Authorization"] = "Bearer {}".format(token)
-    request = urllib.request.Request(url, data=payload, headers=headers, method="POST")
+    if body is not None:
+        data = json.dumps({"body": body}).encode("utf-8")
+    request = urllib.request.Request(url, data=data, headers=headers, method=method)
     if url.startswith("http://127.0.0.1") or url.startswith("http://localhost"):
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         response = opener.open(request, timeout=30)
     else:
         response = urllib.request.urlopen(request, timeout=30)
     with response:
-        response.read()
+        payload = response.read()
+        response_headers = response.headers
+    return payload, response_headers
+
+
+def list_comments(list_url: str, token: str) -> list:
+    page = list_url + "?per_page=100"
+    found = []
+    for _ in range(_MAX_COMMENT_PAGES):
+        payload, headers = github_request(page, token, "GET")
+        rows = json.loads(payload.decode("utf-8") or "[]")
+        if not isinstance(rows, list):
+            break
+        found.extend(rows)
+        page = next_page(list_url, _header(headers, "Link"))
+        if not page:
+            break
+    return found
+
+
+def publish(list_url: str, body: str, token: str) -> str:
+    """Update the existing scan comment, or post one when this pull request has none."""
+    comment_id = choose_comment(list_comments(list_url, token))
+    if comment_id:
+        github_request(update_url(list_url, comment_id), token, "PATCH", body)
+        return "updated"
+    github_request(list_url, token, "POST", body)
+    return "posted"
+
+
+def _load(path: str):
+    """Read a JSON file. An empty path is an empty object."""
+    if not path:
+        return {}
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle)
 
 
 def main(argv=None) -> int:
@@ -295,18 +388,10 @@ def main(argv=None) -> int:
     if not pr.isdigit() or int(pr) <= 0:
         print("comment skipped: not a pull request scan")
         return 0
-    with open(args.scan, encoding="utf-8") as handle:
-        scan = json.load(handle)
-    with open(args.findings, encoding="utf-8") as handle:
-        findings = json.load(handle)
-    rules = {}
-    if args.rules:
-        with open(args.rules, encoding="utf-8") as handle:
-            rules = json.load(handle)
-    coverage = {}
-    if args.coverage:
-        with open(args.coverage, encoding="utf-8") as handle:
-            coverage = json.load(handle)
+    scan = _load(args.scan)
+    findings = _load(args.findings)
+    rules = _load(args.rules)
+    coverage = _load(args.coverage)
     source = (scan.get("source") or {}).get("codeRepository") or {}
     repo = github_repo(source.get("repoURL") or "")
     if repo is None:
@@ -324,11 +409,11 @@ def main(argv=None) -> int:
     else:
         url = "https://api.github.com" + path
     try:
-        post(url, body, token)
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        action = publish(url, body, token)
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
         print("comment not posted: {} ({})".format(url, exc))
         return 0
-    print("comment posted on {}/{}#{}".format(owner, name, pr))
+    print("comment {} on {}/{}#{}".format(action, owner, name, pr))
     return 0
 
 

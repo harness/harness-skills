@@ -6,6 +6,10 @@ branch and records the merge-base as baseSHA. Any other value is a
 CodeRepository scan and does not fetch.
 
 Usage: preflight.py [--repo PATH] --out FILE
+
+On failure the script still writes --out when that path is a file. The object
+has scanIdentity (empty when no scan was pre-created) and error. A non-empty
+scanIdentity is the scan the caller marks ERRORED.
 """
 
 import argparse
@@ -132,18 +136,40 @@ def build_preflight(repo: str, pr_raw: str, target_raw: str, scan_id_raw: str) -
     }
 
 
+def failure_message(exc: SystemExit) -> str:
+    code = exc.code
+    if isinstance(code, str) and code.strip():
+        return code.strip()
+    return "error: preflight failed"
+
+
+def record_failure(out: str, exc: SystemExit, scan_id_raw: str) -> None:
+    """Write the pre-created scan id and the error. An empty id means no scan to update."""
+    if not out or out == "-":
+        return
+    try:
+        write_json(out, {"scanIdentity": scan_identity(scan_id_raw), "error": failure_message(exc)})
+    except OSError:
+        return
+
+
 def main(argv: Optional[list] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--repo", default="", help="repository path; otherwise the workspace checkout")
     parser.add_argument("--out", default="-")
     args = parser.parse_args(argv)
-    repo = resolve_repo(args.repo)
-    body = build_preflight(
-        repo,
-        env_text("DRONE_PULL_REQUEST"),
-        env_text("DRONE_TARGET_BRANCH"),
-        env_text("CHAOS_RISK_SCAN_ID"),
-    )
+    scan_id_raw = env_text("CHAOS_RISK_SCAN_ID")
+    try:
+        repo = resolve_repo(args.repo)
+        body = build_preflight(
+            repo,
+            env_text("DRONE_PULL_REQUEST"),
+            env_text("DRONE_TARGET_BRANCH"),
+            scan_id_raw,
+        )
+    except SystemExit as exc:
+        record_failure(args.out, exc, scan_id_raw)
+        raise
     write_json(args.out, body)
     return 0
 

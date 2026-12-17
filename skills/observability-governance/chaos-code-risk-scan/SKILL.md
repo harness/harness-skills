@@ -16,7 +16,7 @@ description: >-
   scan, resilience review of this service.
 metadata:
   author: Harness
-  version: 1.0.2
+  version: 1.1.0
   mcp-server: harness-mcp-v2
   module: CHAOS
   summary: Scan a code repository for chaos-provable resilience risks and report them as a risk scan
@@ -54,8 +54,10 @@ fills. It is not a baseline. A set `scanIdentity` never means create a second sc
 
 One prompt runs the whole flow. Do not ask the user to choose an org, project, module,
 service, rule, or to approve a create or a submit. Stop only when there is no git
-checkout under the workspace, the checkout has no `origin` remote, or the Harness
-MCP call fails authentication (`invalid api key` or not authenticated). An
+checkout under the workspace, the checkout has no `origin` remote, preflight exits 1,
+or the Harness MCP call fails authentication (`invalid api key` or not authenticated).
+When preflight exits 1 and it recorded a `scanIdentity`, mark that scan `ERRORED`
+before stopping. An empty `scanIdentity` stops with no scan update. An
 authentication failure is not retried. Any other tool error is retried once.
 A create or update that times out, or that returns no success body, is not a
 failure yet: list that resource by identity and reuse it when it exists. Report
@@ -77,9 +79,12 @@ MANDATORY — Tool Result Verification:
 
 `SKILL_DIR` is the directory containing this file. `TMP` is `/tmp/chaos-scan`.
 `REPO` is the `repo` path from preflight. Each shell command is a new process, so
-a variable set in an earlier command is empty. Set `SKILL_DIR`, `TMP`, and `REPO`
-in the same command as the script, and run that whole block as one command. Do
-not export them first, and do not run the `python3` line by itself. Keep the JSON
+a variable set in an earlier command is empty. In the same command, assign
+`SKILL_DIR`, `TMP`, and `REPO` with `;`, then run `mkdir` and `python3`
+(`SKILL_DIR=...; TMP=...; REPO=...; mkdir -p "$TMP" && python3 ...`). A prefix
+such as `SKILL_DIR=... mkdir` applies to `mkdir` only, so `python3` would see
+empty variables. Run that whole block as one command. Do not export them first,
+and do not run the `python3` line by itself. Keep the JSON
 in `$TMP`, not in the user's repository. Do not pretty-print
 `inventory.json`, `scan.json`, or `findings.json`. Open `inventory.json` only
 to copy a snippet. Do not open `preflight.py`, `validate_evidence.py`, or
@@ -90,14 +95,24 @@ to copy a snippet. Do not open `preflight.py`, `validate_evidence.py`, or
 Run preflight once. It resolves the repository, reads `DRONE_PULL_REQUEST` and
 `CHAOS_RISK_SCAN_ID`, and for a pull request fetches the target branch and
 records `baseSHA`. Do not run git, change git config, call the git proxy, or print
-those variables yourself. If preflight exits 1, stop.
+those variables yourself.
 Pass `--repo` only when the user named a path. Inventory walks the git repository that contains `--repo`, and coverage applies to every module in that repository.
 
 ```bash
-SKILL_DIR="<directory containing this file>" TMP="/tmp/chaos-scan" mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/preflight.py" [--repo PATH] --out "$TMP/preflight.json"
+SKILL_DIR="<directory containing this file>"; TMP="/tmp/chaos-scan"; mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/preflight.py" [--repo PATH] --out "$TMP/preflight.json"
 ```
 
-Stop when the script exits 1. Read the file once. `$REPO` is `repo`. Use the
+If preflight exits 1, read `$TMP/preflight.json` when it exists. That file has
+`error` and `scanIdentity`. It is not a repository. Do not inventory, do not
+create a scan, and do not post a pull request comment.
+
+- `scanIdentity` non-empty: a worker run, code or CI, whose scan the UI already
+  created. `harness_update` that scan with `confirm: true`, `status` `ERRORED`,
+  and `errorMessage` set to `error`. Do not create a replacement scan. Then stop.
+- `scanIdentity` empty, or the file missing: a Cursor run, or no pre-created
+  scan. Stop.
+
+When preflight exits 0, read the file once. `$REPO` is `repo`. Use the
 table above for `scanType` and `scanIdentity`. Empty `org` and `project` mean
 the MCP session scope is already set: say that, and do not ask for them or pass
 `org_id` or `project_id` on any call. Do not read `CHAOS_RISK_SCAN_ID` again,
@@ -146,13 +161,13 @@ and Phase 9 still records the scan. Say that in the summary.
    as no baseline, and say so in the summary. Keep the baseline scan identity;
    Phase 4 uses it for the regression check. Compare its `commitSHA` to `HEAD`
    and follow the table above. Stop here on an equal commit only when
-`scanIdentity` is empty. When it is set, an equal commit still continues to
-the unchanged inventory and Phase 9.
+   `scanIdentity` is empty. When it is set, an equal commit still continues to
+   the unchanged inventory and Phase 9.
 3. Run inventory. Pass `--since <commitSHA>` only for a same-type baseline
    with a different commit. Start at `--max-per-kind 80` so a large module is not scanned twice.
 
 ```bash
-SKILL_DIR="<directory containing this file>" TMP="/tmp/chaos-scan" REPO="<preflight repo>" mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/inventory.py" --repo "$REPO" --out "$TMP/inventory.json" --max-per-kind 80 [--since COMMIT]
+SKILL_DIR="<directory containing this file>"; TMP="/tmp/chaos-scan"; REPO="<preflight repo>"; mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/inventory.py" --repo "$REPO" --out "$TMP/inventory.json" --max-per-kind 80 [--since COMMIT]
 ```
 
 4. The stderr line starts with `scanMode`. Use that. When `scanIdentity` is empty
@@ -333,7 +348,7 @@ Write `$TMP/draft.json` as `{"findings": [...]}`. Each finding has these keys:
 ### Phase 7: Validate
 
 ```bash
-SKILL_DIR="<directory containing this file>" TMP="/tmp/chaos-scan" REPO="<preflight repo>" mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/validate_evidence.py" --repo "$REPO" \
+SKILL_DIR="<directory containing this file>"; TMP="/tmp/chaos-scan"; REPO="<preflight repo>"; mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/validate_evidence.py" --repo "$REPO" \
   --rules "$TMP/rules.json" --findings "$TMP/draft.json" --out "$TMP/valid.json"
 ```
 
@@ -344,7 +359,7 @@ Code marked `harness-chaos-ignore: <rule> <reason>` is suppressed on purpose; re
 Then run the coverage gate. It must exit 0 before you onboard or submit anything:
 
 ```bash
-SKILL_DIR="<directory containing this file>" TMP="/tmp/chaos-scan" REPO="<preflight repo>" mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/coverage.py" --repo "$REPO" --inventory "$TMP/inventory.json" \
+SKILL_DIR="<directory containing this file>"; TMP="/tmp/chaos-scan"; REPO="<preflight repo>"; mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/coverage.py" --repo "$REPO" --inventory "$TMP/inventory.json" \
   --findings "$TMP/valid.json" --dispositions "$TMP/dispositions.json" --out "$TMP/coverage.json"
 ```
 
@@ -418,17 +433,17 @@ look it up and reuse it.
 ### Phase 9: Create the scan and submit
 
 ```bash
-SKILL_DIR="<directory containing this file>" TMP="/tmp/chaos-scan" mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/build_payload.py" scan --inventory "$TMP/inventory.json" \
+SKILL_DIR="<directory containing this file>"; TMP="/tmp/chaos-scan"; mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/build_payload.py" scan --inventory "$TMP/inventory.json" \
   --context "$TMP/preflight.json" \
   [--link services/api=payments-api ...] --out "$TMP/scan.json" && python3 "$SKILL_DIR/scripts/build_payload.py" findings --findings "$TMP/valid.json" \
   --context "$TMP/preflight.json" --out "$TMP/findings.json"
 ```
 
 Pass every remembered module as `--link MODULE=CHAOS_SERVICE_IDENTITY`. Omit a module
-that has no chaos service; its findings are not stored. Do not pass `--pr`. The
-context file sets `CodeRepository` or `CIRiskScan`, and a pull request scan includes
-`baseSHA`. The scan command prints `identity=`. Use that value. The findings
-command prints `findings=<count>`.
+that has no chaos service; its findings are not stored. Pass only `--context`
+`$TMP/preflight.json`. That file sets `CodeRepository` or `CIRiskScan`, and a
+pull request scan includes `baseSHA`. The scan command prints `identity=`. Use
+that value. The findings command prints `findings=<count>`.
 The submit body is the JSON object in `findings.json`. Pass that object.
 A string, including a file reference, is rejected because `submit_findings`
 requires a record. `harness_create` and `harness_update` take the scan object
@@ -461,13 +476,15 @@ When `preflight.scanIdentity` is empty:
 Run `pr_comment.py` only when `preflight.scanType` is `CIRiskScan`, after findings
 are submitted. `harness_get` the scan first and pass `--score` with
 `riskSummary.score`. Posting before that get leaves the score as not available.
+The first run posts one comment. A later push to the same pull request updates
+that comment (`comment updated`). The comment carries `<!-- harness-ci-risk-scan -->`.
 A code scan does not post a comment. A comment failure does not undo the scan.
 Do not call `api.github.com` yourself. `GITHUB_TOKEN` starting with `hbroker-`
 is the placeholder the script sends to the local broker. If the script prints
 `comment not posted` or `comment skipped`, say that in the summary and continue.
 
 ```bash
-SKILL_DIR="<directory containing this file>" TMP="/tmp/chaos-scan" REPO="<preflight repo>" mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/pr_comment.py" --repo "$REPO" --pr "<preflight pullRequestNumber>" \
+SKILL_DIR="<directory containing this file>"; TMP="/tmp/chaos-scan"; REPO="<preflight repo>"; mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/pr_comment.py" --repo "$REPO" --pr "<preflight pullRequestNumber>" \
   --scan "$TMP/scan.json" --findings "$TMP/findings.json" \
   --rules "$TMP/rules.json" --coverage "$TMP/coverage.json" \
   --score "<riskSummary.score>"
@@ -584,14 +601,15 @@ module and 100 per scan; the validator enforces both.
 | Custom service exists for the same repo URL and module on another branch | Reuse that custom service and its chaos service. Do not create one for this branch. Branch and commit are stored on the scan |
 | `coverage.py` reports a bad disposition | The `reason` must be from the allowed list and `mitigation` must be an existing file and line at `HEAD` |
 | Baseline scan listed but `harness_get` returns 404 | It was deleted. Run a full scan and note that no baseline existed |
-| `not a git work tree` or `no git checkout with an origin remote` | `preflight.py` looks at `$HARNESS_WORKSPACE`, then a child directory that has an `origin` remote. Git Clone checks out to `/harness/<repo>` |
-| `baseSHA is required` or merge-base failed | Re-run `preflight.py`. A pull request scan cannot be created until `origin/<target>` is fetched and `baseSHA` is the merge-base |
+| `not a git work tree` or `no git checkout with an origin remote` | `preflight.py` looks at `$HARNESS_WORKSPACE`, then a child directory that has an `origin` remote. Git Clone checks out to `/harness/<repo>`. When `preflight.json` has a `scanIdentity`, update that scan to `ERRORED` with `errorMessage` and stop. An empty `scanIdentity` stops with no update |
+| Preflight exits 1 (`DRONE_TARGET_BRANCH` missing, fetch failed, merge-base failed) | Read `error` in `preflight.json`. A worker code or CI scan (`scanIdentity` set) is updated to `ERRORED`. A Cursor scan (`scanIdentity` empty) stops. Do not inventory and do not post a comment |
+| `baseSHA is required` or merge-base failed | Do not create the scan. `preflight.json` has `error`. Mark a worker scan `ERRORED` and stop. A Cursor run has no scan to update |
 | `must be an array of strings` | `evidence`, `remediation`, and `resilienceTestingRec` are JSON arrays. Patch the draft. Do not read the validator |
 | Baseline commit is not an ancestor of HEAD | Inventory falls back to a full scan. This happens after a rebase or on a branch with no previous scan |
 | `the repository has no origin remote` | Add an `origin` remote; risks are keyed by repo URL |
 | Stored repo URL starts with `127.0.0.1/proxy/` | Use inventory `repo.repoURL`. The git broker prefix is not the repository |
 | Service identity ends in `-root` on a single-module repo | Use the module's `serviceIdentity`. `root` is only for the `.` module of a monorepo |
-| Pull request has no scan comment | `pr_comment.py` posts through the in-container broker when `GITHUB_TOKEN` starts with `hbroker-`. A direct call to `api.github.com` with that placeholder returns 401. A code scan does not post a comment |
+| Pull request has no scan comment | `pr_comment.py` posts through the in-container broker when `GITHUB_TOKEN` starts with `hbroker-`. A direct call to `api.github.com` with that placeholder returns 401. A later run updates the comment that contains `<!-- harness-ci-risk-scan -->`. A code scan does not post a comment |
 | `snippet does not match the file` | Copy the snippet from the file at `HEAD`; check the line range covers it |
 | `names none of the rule faults` | Mention one of the rule's `spec.faults` in `resilienceTestingRec` |
 | `rule ... is not in the fetched rule list` | Re-fetch rules after creating one in Phase 5 |

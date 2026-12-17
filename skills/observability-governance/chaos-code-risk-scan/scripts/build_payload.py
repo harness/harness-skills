@@ -53,36 +53,39 @@ def parse_links(links: List[str]) -> List[dict]:
     return out
 
 
-def scan_request(context: Optional[dict], pr: str, target: str, base: str) -> Tuple[str, str, str, str]:
-    """Return pull request number, target branch, base SHA, and an existing scan identity."""
-    if context and context.get("scanType") in ("CIRiskScan", "CodeRepository"):
-        identity = scan_identity(context.get("scanIdentity"))
-        if context.get("scanType") == "CodeRepository":
-            return "", "", "", identity
-        number = pull_request_number(str(context.get("pullRequestNumber") or ""))
-        target_branch = (context.get("targetBranch") or "").strip()
-        base_sha = (context.get("baseSHA") or "").strip()
-        return number, target_branch, base_sha, identity
-    return pull_request_number(pr), (target or "").strip(), (base or "").strip(), ""
+def scan_request(context: Optional[dict]) -> Tuple[str, str, str, str]:
+    """Return pull request number, target branch, base SHA, and an existing scan identity.
+
+    context is preflight.json. A code scan returns an empty pull request number.
+    """
+    if not isinstance(context, dict) or context.get("scanType") not in ("CIRiskScan", "CodeRepository"):
+        raise SystemExit("error: --context must be preflight.json")
+    identity = scan_identity(context.get("scanIdentity"))
+    if context.get("scanType") == "CodeRepository":
+        return "", "", "", identity
+    number = pull_request_number(str(context.get("pullRequestNumber") or ""))
+    if not number:
+        raise SystemExit("error: pull request number is required for a CI scan")
+    target_branch = (context.get("targetBranch") or "").strip()
+    base_sha = (context.get("baseSHA") or "").strip()
+    return number, target_branch, base_sha, identity
 
 
-def is_pull_request(context: Optional[dict], pr: str) -> bool:
-    if context and context.get("scanType") == "CIRiskScan":
-        return True
-    if context and context.get("scanType") == "CodeRepository":
-        return False
-    return bool(pull_request_number(pr))
+def is_pull_request(context: Optional[dict]) -> bool:
+    """A CI scan is the only pull request. The scan type comes from preflight.json."""
+    return isinstance(context, dict) and context.get("scanType") == "CIRiskScan"
 
 
 def build_scan(inventory: dict, links: List[str], pr: str, target_branch: str, base_sha: str,
                existing_identity: str = "") -> dict:
+    """Build the scan body. pr is already the pull request number, or empty for a code scan."""
     repo = inventory["repo"]
     repo_url, commit = repo.get("repoURL"), repo.get("commitSHA")
     if not repo_url:
         raise SystemExit("error: the repository has no origin remote; set one so risks can be keyed to it")
     repo_name = repo_url.rsplit("/", 1)[-1]
     short = (commit or "")[:8]
-    pr_number = pull_request_number(pr)
+    pr_number = pr
 
     modules = {m["path"] for m in inventory.get("modules", [])}
     linked = parse_links(links)
@@ -129,9 +132,7 @@ def build_scan(inventory: dict, links: List[str], pr: str, target_branch: str, b
     return body
 
 
-def commit_of(validated, context: Optional[dict], explicit: str) -> str:
-    if explicit and explicit.strip():
-        return explicit.strip()
+def commit_of(validated, context: Optional[dict]) -> str:
     if isinstance(validated, dict) and validated.get("commitSHA"):
         return str(validated["commitSHA"]).strip()
     if context and context.get("commitSHA"):
@@ -163,30 +164,25 @@ def main(argv: Optional[List[str]] = None) -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
     scan = sub.add_parser("scan")
     scan.add_argument("--inventory", required=True)
-    scan.add_argument("--context", default="", help="preflight.json. Supplies the scan type, base SHA, and scan identity.")
+    scan.add_argument("--context", required=True, help="preflight.json. Supplies the scan type, base SHA, and scan identity.")
     scan.add_argument("--link", action="append", default=[], help="MODULE=CHAOS_SERVICE_IDENTITY (repeatable)")
-    scan.add_argument("--pr", default="", help="Pull request number. Used when --context is omitted.")
-    scan.add_argument("--target-branch", default="", help="Pull request target branch. Used when --context is omitted.")
-    scan.add_argument("--base-sha", default="", help="Merge-base of the target branch and HEAD. Required for a pull request.")
     scan.add_argument("--out", default="-")
     findings = sub.add_parser("findings")
     findings.add_argument("--findings", required=True, help="validate_evidence.py output")
-    findings.add_argument("--context", default="", help="preflight.json. A CIRiskScan adds ciRange:pullRequest.")
-    findings.add_argument("--pr", default="", help="Pull request number. Used when --context is omitted.")
-    findings.add_argument("--commit", default="", help="HEAD SHA. Defaults to commitSHA on the findings file or context.")
+    findings.add_argument("--context", required=True, help="preflight.json. A CIRiskScan adds ciRange:pullRequest.")
     findings.add_argument("--out", default="-")
     args = parser.parse_args(argv)
 
-    context = load_json(args.context) if args.context else None
+    context = load_json(args.context)
     if args.cmd == "scan":
-        number, target, base, existing = scan_request(context, args.pr, args.target_branch, args.base_sha)
+        number, target, base, existing = scan_request(context)
         body = build_scan(load_json(args.inventory), args.link, number, target, base, existing)
         write_json(args.out, body)
         print("identity={}".format(existing or body.get("identity") or ""))
     else:
         validated = load_json(args.findings)
         body = build_findings(
-            validated, commit_of(validated, context, args.commit), is_pull_request(context, args.pr))
+            validated, commit_of(validated, context), is_pull_request(context))
         write_json(args.out, body)
         print("findings={}".format(len(body["findings"])))
     return 0

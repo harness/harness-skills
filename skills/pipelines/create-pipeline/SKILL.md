@@ -9,7 +9,7 @@ description: >-
   Harness pipeline, Kubernetes deploy pipeline.
 metadata:
   author: Harness
-  version: 2.2.0
+  version: 2.3.0
   mcp-server: harness-mcp-v2
   summary: Generate v0 pipeline YAML (CI, CD, combined, approvals)
 license: Apache-2.0
@@ -312,6 +312,10 @@ Reference matrix values in steps with `<+stage.matrix.TAG>` (e.g. `<+stage.matri
 ## Creating via MCP
 
 After generating the YAML, create it in Harness:
+
+**v0 pipelines are project-scoped only.** Even when the account has `PIPE_ACCOUNT_ORG_LEVEL_PIPELINES`
+enabled, that flag only extends account/org scope to **v1** pipelines (see `create-pipeline-v1`). If the
+user wants an account- or org-level pipeline, use the v1 skill instead of generating v0 YAML.
 
 1. **Verify the project exists** — List projects with `harness_list` (resource_type: `project`, org_id) to confirm. If the project does not exist, create it first with `harness_create` (resource_type: `project`, body: `{ identifier, name }`) or ask the user.
 2. **Create the pipeline** — Use `harness_create` with the pipeline YAML serialized as a **`yamlPipeline`** string in the body. Do not pass a nested JSON `pipeline` object; it causes serialization errors.

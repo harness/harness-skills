@@ -10,7 +10,7 @@ description: >-
   pipeline format, create v1, modern pipeline syntax.
 metadata:
   author: Harness
-  version: 3.1.0
+  version: 3.2.0
   mcp-server: harness-mcp-v2
   summary: Generate v1 simplified pipeline YAML
 license: Apache-2.0
@@ -421,7 +421,7 @@ pipeline:
 
 ## Creating via MCP
 
-1. **Verify the project exists** — List projects with `harness_list` (resource_type: `project`, org_id) to confirm. If the project does not exist, create it first with `harness_create` (resource_type: `project`, body: `{ identifier, name }`) or ask the user.
+1. **Verify the project exists** (project scope only) — List projects with `harness_list` (resource_type: `project`, org_id) to confirm. If the project does not exist, create it first with `harness_create` (resource_type: `project`, body: `{ identifier, name }`) or ask the user.
 2. **Create the pipeline** — Use `harness_create` with the v1 pipeline YAML serialized as a **`yamlPipeline`** string in the body. Do not pass a nested JSON `pipeline` object; it causes serialization errors.
 
 ```
@@ -432,6 +432,24 @@ Parameters:
   project_id: "<project>"
   body: { yamlPipeline: "<full v1 pipeline YAML string, including 'pipeline:' root key>" }
 ```
+
+### Account/org scope (feature-flagged)
+
+By default, v1 pipelines are created at **project** scope, as above. When the account has the
+**`PIPE_ACCOUNT_ORG_LEVEL_PIPELINES`** feature flag enabled, v1 pipelines (and their input sets and
+triggers) can also be created and run at **account** or **org** scope — useful for shared pipelines
+that aren't tied to a single project.
+
+- Pass `resource_scope: "account"` (and omit `org_id`/`project_id`) or `resource_scope: "org"` (with
+  `org_id`, omitting `project_id`) on `harness_create`/`harness_get`/`harness_update`/`harness_list`
+  calls for `pipeline` to target that scope.
+- Account/org scope is **only** available for v1 pipelines — v0 pipelines remain project-scoped only
+  even with the flag enabled (see `create-pipeline`).
+- If the flag is not enabled, account/org-scoped calls will fail — fall back to project scope and
+  mention the flag to the user if they specifically asked for account/org-level pipelines.
+- Input sets and triggers for an account/org-scoped v1 pipeline live at the same scope as the
+  pipeline — pass the matching `resource_scope`/`org_id`/`project_id` when creating them (see
+  `create-trigger` for trigger scope details).
 
 ## Examples
 
@@ -479,6 +497,7 @@ Create a v1 pipeline that tests across Go 1.19, 1.20, and 1.21 using matrix stra
 ### MCP Errors
 
 - **Project not found** — Verify the project exists with `harness_list` (resource_type: `project`, org_id). Create it first or confirm org_id/project_id are correct.
+- **Account/org scope call rejected** — The account likely does not have `PIPE_ACCOUNT_ORG_LEVEL_PIPELINES` enabled, or `resource_scope` was passed for a v0 pipeline. Fall back to project scope.
 - **Missing required fields for pipeline: pipeline** — Pass the body as `{ yamlPipeline: "<full v1 pipeline YAML string>" }` instead of a nested JSON `pipeline` object.
 - `DUPLICATE_IDENTIFIER` — Pipeline exists; use `harness_update`
 - `INVALID_REQUEST` — Check YAML structure matches v1 schema

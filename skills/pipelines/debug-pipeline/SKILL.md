@@ -9,7 +9,7 @@ description: >-
   failure, pipeline error, execution logs, fix pipeline, execution bottleneck, slow pipeline.
 metadata:
   author: Harness
-  version: 2.1.0
+  version: 2.2.0
   mcp-server: harness-mcp-v2
   summary: Diagnose pipeline execution failures
 license: Apache-2.0
@@ -35,6 +35,10 @@ Parameters:
 ```
 
 This returns a structured report with stage/step breakdown, timing, bottlenecks, and failure details in one call. It also automatically follows chained (child) pipeline failures.
+
+**Account/org-scoped v1 pipelines:** if the target pipeline was created at account or org scope
+(behind `PIPE_ACCOUNT_ORG_LEVEL_PIPELINES`, see `create-pipeline-v1`), pass `resource_scope` instead
+of `project_id` when looking it up — a `project_id`-only lookup will not find it.
 
 ### Step 1b: Full Diagnostic Mode
 

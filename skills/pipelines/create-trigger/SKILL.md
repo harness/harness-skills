@@ -3,7 +3,7 @@ name: create-trigger
 description: Generate Harness Trigger YAML for automated pipeline execution and create via MCP. Use when user says "create trigger", "webhook trigger", "cron trigger", "scheduled build", "artifact trigger", or wants pipelines to run automatically.
 metadata:
   author: Harness
-  version: 2.0.0
+  version: 2.1.0
   mcp-server: harness-mcp-v2
   summary: Create webhook, scheduled, and artifact triggers
 license: Apache-2.0
@@ -21,6 +21,16 @@ Generate Harness Trigger YAML and push to Harness via MCP.
 3. **Generate YAML** using the templates below, referencing the target pipeline
 4. **Create via MCP** using `harness_create` with resource_type `trigger`
 5. **Verify webhook registration** - For webhook triggers, confirm the webhook is registered in the Git provider
+
+### Account/org scope (feature-flagged)
+
+Triggers follow the scope of their target pipeline. Project-scoped pipelines use project-scoped
+triggers (`orgIdentifier`/`projectIdentifier` as below). When `PIPE_ACCOUNT_ORG_LEVEL_PIPELINES` is
+enabled and the target pipeline is a v1 pipeline created at account or org scope, the trigger must be
+created at that same scope — pass `resource_scope` (`"account"` or `"org"`) and the matching
+`org_id`/omit `project_id` on `harness_create`, and omit `orgIdentifier`/`projectIdentifier` from the
+YAML for account scope (or set only `orgIdentifier` for org scope). v0 pipelines and their triggers
+remain project-scoped only.
 
 ## Trigger Types
 

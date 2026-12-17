@@ -10,7 +10,7 @@ description: >-
   pipeline.
 metadata:
   author: Harness
-  version: 2.1.0
+  version: 2.2.0
   mcp-server: harness-mcp-v2
   summary: Execute and monitor pipeline runs
 license: Apache-2.0
@@ -70,7 +70,9 @@ Parameters:
   project_id: "<project>"
 ```
 
-Input sets provide pre-configured values that can be used or overridden.
+Input sets provide pre-configured values that can be used or overridden. Input sets follow the
+pipeline's scope — for an account/org-scoped v1 pipeline (behind `PIPE_ACCOUNT_ORG_LEVEL_PIPELINES`),
+pass the matching `resource_scope`/`org_id` instead of `project_id`.
 
 ### Step 4: Execute the Pipeline
 
@@ -83,6 +85,12 @@ Parameters:
   org_id: "<organization>"
   project_id: "<project>"
 ```
+
+**Account/org-scoped v1 pipelines:** when `PIPE_ACCOUNT_ORG_LEVEL_PIPELINES` is enabled, v1 pipelines
+can live at account or org scope (see `create-pipeline-v1`). Running them via `harness_execute` is
+**not yet supported** — the `run` action is currently wired for project scope only. If the pipeline
+doesn't resolve with `org_id`/`project_id`, or the user says it's an account/org-level pipeline, tell
+them to trigger the run from the Harness UI instead until this is supported here.
 
 ### Step 5: Monitor Execution
 

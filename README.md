@@ -168,6 +168,19 @@ Install in Claude Code: `/plugin install harness-observability-governance --mark
 | [sei-analytics](skills/observability-governance/sei-analytics/SKILL.md) | `/harness-observability-governance:sei-analytics` | Sprint analytics, investment allocation, capacity forecasting, and release readiness |
 | [template-usage](skills/observability-governance/template-usage/SKILL.md) | `/harness-observability-governance:template-usage` | Template dependency tracking, impact analysis, and adoption |
 
+### Harness FinOps (Cloud Cost Management)
+
+Plugin `harness-finops` (5 skills), folder `skills/finops/`.
+Install in Claude Code: `/plugin install harness-finops --marketplace harness/harness-skills`.
+
+| Skill | Invoke in Claude Code | Description |
+|-------|------------------------|-------------|
+| [ccm-anomaly-investigation](skills/finops/ccm-anomaly-investigation/SKILL.md) | `/harness-finops:ccm-anomaly-investigation` | Cost anomaly root-cause investigation, impact, remediation, and feedback |
+| [ccm-business-value-review](skills/finops/ccm-business-value-review/SKILL.md) | `/harness-finops:ccm-business-value-review` | FinOps Business Value Review with maturity scoring and executive report |
+| [ccm-cost-categories](skills/finops/ccm-cost-categories/SKILL.md) | `/harness-finops:ccm-cost-categories` | Create and edit cost categories and fix tag drift that causes unallocated cost |
+| [ccm-recommendations](skills/finops/ccm-recommendations/SKILL.md) | `/harness-finops:ccm-recommendations` | Cost recommendations by team, rightsizing review, state changes, and tickets |
+| [ccm-views](skills/finops/ccm-views/SKILL.md) | `/harness-finops:ccm-views` | Create, update, delete, and clone CCM cost views (perspectives) |
+
 ### Harness Unified Data Platform
 
 Plugin `harness-unified-data-platform` (1 skill), folder `skills/unified-data-platform/`.

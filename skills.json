@@ -1,6 +1,6 @@
 {
   "name": "harness-skills",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "repository": "https://github.com/harness/harness-skills",
   "plugins": [
     {
@@ -149,6 +149,20 @@
         "security-report",
         "sei-analytics",
         "template-usage"
+      ]
+    },
+    {
+      "name": "harness-finops",
+      "dir": "skills/finops",
+      "title": "Harness FinOps (Cloud Cost Management)",
+      "description": "Investigate cost anomalies, act on savings recommendations, manage perspectives and cost categories, and produce FinOps business value reviews with Harness CCM.",
+      "category": "observability",
+      "skills": [
+        "ccm-anomaly-investigation",
+        "ccm-business-value-review",
+        "ccm-cost-categories",
+        "ccm-recommendations",
+        "ccm-views"
       ]
     },
     {
@@ -857,6 +871,51 @@
       "version": "1.0.0",
       "mcp_server": "harness-mcp-v2",
       "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
+    },
+    {
+      "name": "ccm-anomaly-investigation",
+      "plugin": "harness-finops",
+      "path": "skills/finops/ccm-anomaly-investigation",
+      "summary": "Cost anomaly root-cause investigation, impact, remediation, and feedback",
+      "version": "1.0.0",
+      "mcp_server": "harness-mcp-v2",
+      "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2) and a Harness account with CCM enabled"
+    },
+    {
+      "name": "ccm-business-value-review",
+      "plugin": "harness-finops",
+      "path": "skills/finops/ccm-business-value-review",
+      "summary": "FinOps Business Value Review with maturity scoring and executive report",
+      "version": "1.0.0",
+      "mcp_server": "harness-mcp-v2",
+      "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2) and a Harness account with CCM enabled"
+    },
+    {
+      "name": "ccm-cost-categories",
+      "plugin": "harness-finops",
+      "path": "skills/finops/ccm-cost-categories",
+      "summary": "Create and edit cost categories and fix tag drift that causes unallocated cost",
+      "version": "1.0.0",
+      "mcp_server": "harness-mcp-v2",
+      "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2) and a Harness account with CCM enabled"
+    },
+    {
+      "name": "ccm-recommendations",
+      "plugin": "harness-finops",
+      "path": "skills/finops/ccm-recommendations",
+      "summary": "Cost recommendations by team, rightsizing review, state changes, and tickets",
+      "version": "1.0.0",
+      "mcp_server": "harness-mcp-v2",
+      "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2) and a Harness account with CCM enabled"
+    },
+    {
+      "name": "ccm-views",
+      "plugin": "harness-finops",
+      "path": "skills/finops/ccm-views",
+      "summary": "Create, update, delete, and clone CCM cost views (perspectives)",
+      "version": "1.0.0",
+      "mcp_server": "harness-mcp-v2",
+      "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2) and a Harness account with CCM enabled"
     },
     {
       "name": "write-hql",

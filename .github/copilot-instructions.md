@@ -170,6 +170,18 @@ Plugin `harness-observability-governance`, folder `skills/observability-governan
 | `/sei-analytics` | Sprint analytics, investment allocation, capacity forecasting, and release readiness |
 | `/template-usage` | Template dependency tracking, impact analysis, and adoption |
 
+### Harness FinOps (Cloud Cost Management)
+
+Plugin `harness-finops`, folder `skills/finops/`.
+
+| Skill | Description |
+|-------|-------------|
+| `/ccm-anomaly-investigation` | Cost anomaly root-cause investigation, impact, remediation, and feedback |
+| `/ccm-business-value-review` | FinOps Business Value Review with maturity scoring and executive report |
+| `/ccm-cost-categories` | Create and edit cost categories and fix tag drift that causes unallocated cost |
+| `/ccm-recommendations` | Cost recommendations by team, rightsizing review, state changes, and tickets |
+| `/ccm-views` | Create, update, delete, and clone CCM cost views (perspectives) |
+
 ### Harness Unified Data Platform
 
 Plugin `harness-unified-data-platform`, folder `skills/unified-data-platform/`.

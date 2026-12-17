@@ -179,7 +179,7 @@
       "plugin": "harness-pipelines",
       "path": "skills/pipelines/create-pipeline",
       "summary": "Generate v0 pipeline YAML (CI, CD, combined, approvals)",
-      "version": "2.2.0",
+      "version": "2.3.0",
       "mcp_server": "harness-mcp-v2",
       "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
     },
@@ -188,7 +188,7 @@
       "plugin": "harness-pipelines",
       "path": "skills/pipelines/create-pipeline-v1",
       "summary": "Generate v1 simplified pipeline YAML",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "mcp_server": "harness-mcp-v2",
       "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
     },
@@ -206,7 +206,7 @@
       "plugin": "harness-pipelines",
       "path": "skills/pipelines/create-trigger",
       "summary": "Create webhook, scheduled, and artifact triggers",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "mcp_server": "harness-mcp-v2",
       "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
     },
@@ -215,7 +215,7 @@
       "plugin": "harness-pipelines",
       "path": "skills/pipelines/debug-pipeline",
       "summary": "Diagnose pipeline execution failures",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "mcp_server": "harness-mcp-v2",
       "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
     },
@@ -251,7 +251,7 @@
       "plugin": "harness-pipelines",
       "path": "skills/pipelines/run-pipeline",
       "summary": "Execute and monitor pipeline runs",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "mcp_server": "harness-mcp-v2",
       "compatibility": "Requires Harness MCP v2 server (harness-mcp-v2)"
     },

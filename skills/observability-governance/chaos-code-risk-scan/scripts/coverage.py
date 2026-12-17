@@ -35,7 +35,7 @@ import argparse
 import sys
 from typing import Dict, List, Optional, Tuple
 
-from _common import git_or_none, load_json, normalize_module, unwrap_list, write_json
+from _common import git_or_none, load_json, normalize_module, show_spec, unwrap_list, write_json
 
 KIND_RULE = {
     "outbound_client": "code-outbound-call-without-timeout",
@@ -81,7 +81,7 @@ def mitigation_exists(repo: str, commit: str, mitigation: Optional[dict]) -> boo
     path, line = mitigation.get("file"), mitigation.get("line")
     if not path or not isinstance(line, int) or line < 1:
         return False
-    text = git_or_none(repo, "show", "{}:{}".format(commit, path))
+    text = git_or_none(repo, "show", show_spec(repo, commit, path))
     return text is not None and line <= len(text.splitlines())
 
 

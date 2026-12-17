@@ -145,7 +145,7 @@ baseline. It is the scan being filled.
 |---|---|---|
 | None | Full inventory. Phase 9 creates the scan. | Full inventory. Phase 9 updates that scan. |
 | Same `commitSHA` as `HEAD` | Stop. Do not inventory, fetch rules, create services, or create a scan. Say which scan type, branch, pull request, and commit were already scanned. | Do not fetch rules or create services. Run inventory with `--since` set to that commit, expect `scanMode unchanged`, and do not open source files. Phase 9 updates that scan and submits an empty findings list so the UI scan completes. |
-| Different `commitSHA` | Diff only. Pass that commit as `--since`. Phase 9 creates the scan. | Diff only. Pass that commit as `--since`. Phase 9 updates that scan. Do not create another. |
+| Different `commitSHA` | Diff only. Pass that commit as `--since`. Phase 9 creates the scan when the diff has findings. When it has none, stop. Do not create a scan. The previous scan stays the baseline. | Diff only. Pass that commit as `--since`. Phase 9 updates that scan and submits the findings, including an empty list, so the UI scan completes. Do not create another. |
 
 If that previous commit is not an ancestor of `HEAD` (a rebase, or a commit git
 cannot resolve), a diff is not possible. Inventory falls back to a full scan
@@ -174,7 +174,9 @@ SKILL_DIR="<directory containing this file>"; TMP="/tmp/chaos-scan"; REPO="<pref
    and the baseline commit equals `HEAD`, step 2 already stopped. Otherwise:
 
 - `diff` — facts cover only files changed since `repo.baseCommit`. Map and submit
-  only those. Open only files cited by facts. Phase 9 records the scan.
+  only those. Open only files cited by facts. When `scanIdentity` is empty and
+  validation kept no findings, stop. Do not create a scan. The previous scan
+  stays the baseline. Otherwise Phase 9 records the scan.
 - `full` — this pull request or branch has no previous scan of this type, or
   its commit cannot bound a diff. Scan the tree as usual. Phase 9 records the scan.
 - `unchanged` — `HEAD` is the commit already scanned for this scan type. Do not
@@ -450,9 +452,15 @@ requires a record. `harness_create` and `harness_update` take the scan object
 the same way. For an `unchanged` run, write `{"valid":[]}` and pass it to the
 findings command so the body is an empty findings list with this `commitSHA`.
 
-When `scanMode` is `diff` and validation kept no findings, still save the scan and
-submit the findings file. That records this commit as the next baseline. Do not do
-this for `unchanged` unless `preflight.scanIdentity` is set.
+When `scanMode` is `diff`, validation kept no findings, and `preflight.scanIdentity`
+is empty, stop before creating a scan. Do not call `harness_create` or
+`submit_findings`, and do not post a comment. Say the previous scan identity and
+commit, and that this diff added no findings. That scan stays the baseline.
+
+When `scanMode` is `diff`, validation kept no findings, and `preflight.scanIdentity`
+is set, update that scan and submit the empty findings list so the UI scan
+completes. An `unchanged` run submits that empty list only when
+`preflight.scanIdentity` is set.
 
 When `preflight.scanIdentity` is set, that scan already exists. Do not call
 `harness_create`.
@@ -465,7 +473,7 @@ When `preflight.scanIdentity` is set, that scan already exists. Do not call
    A failure that says the scan is not accepting findings means it already completed:
    do not set `ERRORED` and do not create another. Say so and stop.
 
-When `preflight.scanIdentity` is empty:
+When `preflight.scanIdentity` is empty, and the mode is `full` or validation kept findings:
 
 1. `harness_create(resource_type="chaos_risk_scan", confirm=true, body=<scan.json>)`.
 2. `harness_execute(resource_type="chaos_risk_scan", action="submit_findings", resource_id=<printed identity>, body=<the findings object>)`.
@@ -563,7 +571,7 @@ that were linked.
 - "Scan this repo for resilience risks we can test with chaos" — inventory, onboard, submit. No questions.
 - "Scan this feature branch" — full inventory when this branch has no previous scan. Reuse the custom service and chaos service for each module. Findings for module `api` on `feature/retry-budget` land on the same `payments-api` service as `main`.
 - "Scan again, nothing new committed" — the newest scan of this branch already has this `commitSHA`. Stop. Do not create a scan.
-- "Scan again after new commits on the same branch" — reuse those services and pass `--since` the previous scan's `commitSHA`. Only changed files are read.
+- "Scan again after new commits on the same branch" — reuse those services and pass `--since` the previous scan's `commitSHA`. Only changed files are read. A Cursor diff with no findings does not create a scan. A worker run still updates the existing scan and submits, including an empty list.
 - "Run a chaos code scan and link `services/api` to the `payments-api` service" — Phase 9 uses that link and still onboards any other module that has findings.
 - "Why was my finding dropped?" — read `dropped` in `valid.json` and explain the reason.
 - "Add a rule for retries without backoff" — rule authoring only, and this one waits for confirmation.
@@ -580,7 +588,9 @@ Follow this order. The Harness submit is a few seconds; the time is spent readin
    ANALYSING, and submit an empty findings list. Do not read source files.
 3. Different commit: pass `--since` that scan's `commitSHA`. Inventory reads only
    changed files. No previous scan of this type is a full inventory. Reuse the
-   custom service and chaos service for each module.
+   custom service and chaos service for each module. A Cursor diff with no
+   findings stops without creating a scan. A worker diff with no findings still
+   updates the existing scan and submits an empty list.
 4. Read the `actionable` stderr lines. Do not pretty-print `inventory.json`.
    One read per cited file. On a `diff` scan, do not open a file the inventory did not cite.
 5. List rules once. Save the trimmed `rules.json` from Phase 3, including `spec.dataSource`. `harness_get` a rule only when `spec.faults` is absent.

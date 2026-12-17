@@ -146,6 +146,17 @@ def git_or_none(repo: str, *args: str) -> Optional[str]:
         return None
 
 
+def show_spec(repo: str, commit: str, path: str) -> str:
+    """Return the git show object for path at commit.
+
+    git ls-files inside a subdirectory omits the prefix that git show requires.
+    """
+    prefix = git_or_none(repo, "rev-parse", "--show-prefix") or ""
+    if prefix and path and not path.startswith(prefix):
+        path = prefix + path
+    return "{}:{}".format(commit, path)
+
+
 _PROXY_PREFIX = re.compile(
     r"^(?:[a-z][a-z0-9+.-]*://)?(?:127\.0\.0\.1|localhost)(?::\d+)?/proxy/(.+)$",
     re.IGNORECASE,

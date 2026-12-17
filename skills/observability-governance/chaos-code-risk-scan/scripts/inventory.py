@@ -23,8 +23,9 @@ from collections import defaultdict
 from typing import Callable, Dict, List, Optional, Tuple
 
 from _common import (
-    SUPPRESSION_RE, git, git_or_none, is_excluded, normalize_repo_url, write_json,
+    SUPPRESSION_RE, git, git_or_none, is_excluded, normalize_repo_url, service_label, write_json,
 )
+from coverage import actionable
 
 MAX_FILE_BYTES = 1_000_000
 SNIPPET_MAX_LINES = 3
@@ -397,6 +398,18 @@ def scan_file(path: str, text: str, language: Optional[str], module: str) -> Lis
     return facts
 
 
+def _module_record(module: dict, repo_url: Optional[str], monorepo: bool) -> dict:
+    identity, name = service_label(repo_url or "", module["path"], monorepo)
+    return {
+        "path": module["path"],
+        "languages": sorted(module["languages"]),
+        "markers": sorted(module["markers"]),
+        "frontend": module["frontend"],
+        "serviceIdentity": identity,
+        "serviceName": name,
+    }
+
+
 def fact(kind, language, module, path, start, end, snippet, attrs) -> dict:
     return {
         "kind": kind, "language": language, "module": module,
@@ -465,10 +478,12 @@ def build_inventory(repo: str, max_per_kind: int, since: str = "") -> dict:
         counts[module][kind] = len(items)
         kept.extend(items[:max_per_kind] if kind != "suppression" else items)
 
+    repo_url = normalize_repo_url(remote)
+    monorepo = len(modules) > 1
     return {
         "repo": {
             "root": repo,
-            "repoURL": normalize_repo_url(remote),
+            "repoURL": repo_url,
             "branch": branch if branch != "HEAD" else None,
             "commitSHA": commit,
             "dirty": dirty,
@@ -476,7 +491,7 @@ def build_inventory(repo: str, max_per_kind: int, since: str = "") -> dict:
             "baseCommit": base_commit,
         },
         "modules": [
-            {"path": m["path"], "languages": sorted(m["languages"]), "markers": sorted(m["markers"]), "frontend": m["frontend"]}
+            _module_record(m, repo_url, monorepo)
             for m in (modules[p] for p in module_paths)
         ],
         "facts": kept,
@@ -490,6 +505,32 @@ def build_inventory(repo: str, max_per_kind: int, since: str = "") -> dict:
             "scanMode": scan_mode,
         },
     }
+
+
+_ACTIONABLE_ATTRS = ("timeout", "backoff", "attempt_cap", "behaviour", "probe")
+
+
+def module_lines(inventory: dict) -> List[str]:
+    """One stderr line per module, with the service identity used for --link."""
+    lines = []
+    for module in inventory.get("modules") or []:
+        lines.append("module {} service={}".format(module.get("path"), module.get("serviceIdentity")))
+    return lines
+
+
+def actionable_lines(inventory: dict) -> List[str]:
+    """One stderr line per actionable fact, without snippets."""
+    lines = []
+    for fact in inventory.get("facts") or []:
+        if not actionable(fact):
+            continue
+        attrs = fact.get("attrs") or {}
+        shown = " ".join("{}={}".format(key, attrs[key]) for key in _ACTIONABLE_ATTRS if key in attrs)
+        line = "actionable {} {}:{}".format(fact.get("kind"), fact.get("file"), fact.get("startLine"))
+        if shown:
+            line = "{} {}".format(line, shown)
+        lines.append(line)
+    return lines
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -509,8 +550,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("warning: uncommitted changes; evidence is validated against HEAD {}".format(
             inventory["repo"]["commitSHA"][:12]), file=sys.stderr)
     stats = inventory["stats"]
-    print("scanned {} files, {} facts ({} kept) across {} modules".format(
-        stats["filesScanned"], stats["facts"], stats["factsKept"], len(inventory["modules"])), file=sys.stderr)
+    truncated = "none" if stats["facts"] == stats["factsKept"] else "yes"
+    print("scanMode {}; scanned {} files, {} facts ({} kept) across {} modules; truncated={}".format(
+        mode, stats["filesScanned"], stats["facts"], stats["factsKept"],
+        len(inventory["modules"]), truncated), file=sys.stderr)
+    for line in module_lines(inventory):
+        print(line, file=sys.stderr)
+    for line in actionable_lines(inventory):
+        print(line, file=sys.stderr)
     return 0
 
 

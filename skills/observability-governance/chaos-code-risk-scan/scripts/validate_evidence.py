@@ -20,7 +20,7 @@ from typing import Dict, List, Optional, Tuple
 from _common import (
     MAX_BULLET, MAX_BULLETS, MAX_CODE_LOCATIONS, MAX_FINDINGS, MAX_NAME, MAX_SNIPPET, MAX_TEXT,
     SEVERITY_ORDER, SUPPRESSION_RE,
-    git, is_excluded, is_safe_relative_path, load_json, normalize_module, parse_fault_names,
+    git, is_excluded, is_safe_relative_path, load_json, normalize_module, parse_fault_names, show_spec,
     rule_data_sources, rule_faults, rule_in_passive_scan, rules_by_identity, unwrap_list, write_json,
 )
 
@@ -39,7 +39,7 @@ class FileCache:
     def lines(self, path: str) -> Optional[List[str]]:
         if path not in self._lines:
             try:
-                text = git(self.repo, "show", "{}:{}".format(self.commit, path))
+                text = git(self.repo, "show", show_spec(self.repo, self.commit, path))
                 self._lines[path] = text.splitlines()
             except subprocess.CalledProcessError:
                 self._lines[path] = None
@@ -60,7 +60,10 @@ def check_text(finding: dict) -> Optional[str]:
         if len(finding.get(field) or "") > MAX_TEXT:
             return "{} is longer than {} characters".format(field, MAX_TEXT)
     for field in BULLET_FIELDS:
-        bullets = [b.strip() for b in finding.get(field) or [] if isinstance(b, str) and b.strip()]
+        raw = finding.get(field)
+        if isinstance(raw, str) or (raw is not None and not isinstance(raw, list)):
+            return "{} must be an array of strings".format(field)
+        bullets = [b.strip() for b in raw or [] if isinstance(b, str) and b.strip()]
         if not bullets:
             return "{} is empty".format(field)
         if len(bullets) > MAX_BULLETS:

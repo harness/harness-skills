@@ -65,6 +65,24 @@ def is_safe_relative_path(p: str) -> bool:
     return all(seg not in ("", "..") for seg in p.split("/"))
 
 
+def pull_request_number(pr: Optional[str]) -> str:
+    """Return the pull request number, or empty when this is a code scan."""
+    text = (pr or "").strip()
+    if text.lower() == "null":
+        return ""
+    if text.isdigit() and int(text) > 0:
+        return text
+    return ""
+
+
+def scan_identity(value: Optional[str]) -> str:
+    """Return a pre-created scan identity, or empty when the text is unset."""
+    text = (value or "").strip()
+    if not text or text.lower() == "null":
+        return ""
+    return text
+
+
 def normalize_module(module: Optional[str]) -> str:
     module = (module or "").strip()
     if module.startswith("./"):
@@ -128,11 +146,61 @@ def git_or_none(repo: str, *args: str) -> Optional[str]:
         return None
 
 
+def show_spec(repo: str, commit: str, path: str) -> str:
+    """Return the git show object for path at commit.
+
+    git ls-files inside a subdirectory omits the prefix that git show requires.
+    """
+    prefix = git_or_none(repo, "rev-parse", "--show-prefix") or ""
+    if prefix and path and not path.startswith(prefix):
+        path = prefix + path
+    return "{}:{}".format(commit, path)
+
+
+_PROXY_PREFIX = re.compile(
+    r"^(?:[a-z][a-z0-9+.-]*://)?(?:127\.0\.0\.1|localhost)(?::\d+)?/proxy/(.+)$",
+    re.IGNORECASE,
+)
+
+
+def unwrap_git_proxy(url: str) -> str:
+    """Drop a local git-broker prefix so the real host/org/repo remains.
+
+    The agent rewrites origin to http://127.0.0.1:<port>/proxy/github.com/org/repo.git.
+    That prefix is not part of the repository.
+    """
+    match = _PROXY_PREFIX.match(url.strip())
+    if not match:
+        return url
+    return match.group(1)
+
+
+def slug(value: str) -> str:
+    return re.sub(r"-+", "-", re.sub(r"[^a-z0-9-]", "-", value.lower())).strip("-")
+
+
+def service_label(repo_url: str, module: str, monorepo: bool):
+    """Return (identity, name) for a code-repository service.
+
+    A repository with a single module keeps the repository name. A root suffix
+    is only added when the repository has more than one module.
+    """
+    repo = (repo_url or "").rsplit("/", 1)[-1]
+    repo_slug = slug(repo)
+    mod = normalize_module(module)
+    if not monorepo:
+        return repo_slug, repo
+    if mod in ("", "."):
+        return repo_slug + "-root", repo + " root"
+    mod_slug = slug(mod.replace("/", "-"))
+    return "{}-{}".format(repo_slug, mod_slug), "{} {}".format(repo, mod)
+
+
 def normalize_repo_url(url: Optional[str]) -> Optional[str]:
-    """Return host/org/repo with no scheme, credentials or .git suffix."""
+    """Return host/org/repo with no scheme, credentials, proxy prefix or .git suffix."""
     if not url:
         return None
-    url = url.strip()
+    url = unwrap_git_proxy(url.strip())
     m = re.match(r"^[\w.-]+@([^:]+):(.+)$", url)
     if m:
         host, path = m.group(1), m.group(2)
@@ -187,7 +255,10 @@ def rules_by_identity(raw) -> Dict[str, dict]:
 
 
 def rule_data_sources(rule: dict) -> List[str]:
-    ds = (rule.get("spec") or {}).get("dataSource") or []
+    """Return spec.dataSource. A trimmed rules file omits it and is still SourceCode."""
+    ds = (rule.get("spec") or {}).get("dataSource")
+    if not ds:
+        return ["SourceCode"]
     return [ds] if isinstance(ds, str) else list(ds)
 
 

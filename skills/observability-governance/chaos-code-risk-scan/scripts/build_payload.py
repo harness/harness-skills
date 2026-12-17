@@ -1,31 +1,33 @@
 #!/usr/bin/env python3
-"""Build the MCP payloads for a CodeRepository risk scan.
+"""Build the MCP payloads for a code scan or a CI pull-request scan.
 
-  scan      body for harness_create(resource_type=chaos_risk_scan)
+  scan      body for harness_create, or for harness_update when a scan already exists
   findings  body for harness_execute(resource_type=chaos_risk_scan, action=submit_findings)
 
+The scan type, pull request number, target branch, base SHA, and an existing
+scan identity come from preflight.json (--context). A pull request scan without
+baseSHA exits 1. A code scan omits the pull request fields.
+
 Usage:
-  build_payload.py scan --inventory INVENTORY.json [--link MODULE=SERVICE ...] [--out FILE]
-  build_payload.py findings --findings VALID.json [--out FILE]
+  build_payload.py scan --inventory INVENTORY.json --context PREFLIGHT.json [--link MODULE=SERVICE ...] --out FILE
+  build_payload.py findings --findings VALID.json --context PREFLIGHT.json --out FILE
 """
 
 import argparse
-import re
 import sys
 import time
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
-from _common import MAX_FINDINGS, load_json, normalize_module, unwrap_list, write_json
+from _common import (
+    MAX_FINDINGS, load_json, normalize_module, pull_request_number, scan_identity, slug, unwrap_list, write_json,
+)
 
 FINDING_FIELDS = (
     "riskRuleId", "riskName", "description", "impact", "module",
     "evidence", "remediation", "resilienceTestingRec", "codeLocations", "callSiteCount",
 )
+CI_FINDING_TAG = "ciRange:pullRequest"
 PROVIDERS = {"github.com": "github", "gitlab.com": "gitlab", "bitbucket.org": "bitbucket"}
-
-
-def slug(s: str) -> str:
-    return re.sub(r"-+", "-", re.sub(r"[^a-z0-9-]", "-", s.lower())).strip("-")
 
 
 def provider_for(repo_url: str) -> str:
@@ -51,18 +53,43 @@ def parse_links(links: List[str]) -> List[dict]:
     return out
 
 
-def build_scan(inventory: dict, links: List[str]) -> dict:
+def scan_request(context: Optional[dict]) -> Tuple[str, str, str, str]:
+    """Return pull request number, target branch, base SHA, and an existing scan identity.
+
+    context is preflight.json. A code scan returns an empty pull request number.
+    """
+    if not isinstance(context, dict) or context.get("scanType") not in ("CIRiskScan", "CodeRepository"):
+        raise SystemExit("error: --context must be preflight.json")
+    identity = scan_identity(context.get("scanIdentity"))
+    if context.get("scanType") == "CodeRepository":
+        return "", "", "", identity
+    number = pull_request_number(str(context.get("pullRequestNumber") or ""))
+    if not number:
+        raise SystemExit("error: pull request number is required for a CI scan")
+    target_branch = (context.get("targetBranch") or "").strip()
+    base_sha = (context.get("baseSHA") or "").strip()
+    return number, target_branch, base_sha, identity
+
+
+def is_pull_request(context: Optional[dict]) -> bool:
+    """A CI scan is the only pull request. The scan type comes from preflight.json."""
+    return isinstance(context, dict) and context.get("scanType") == "CIRiskScan"
+
+
+def build_scan(inventory: dict, links: List[str], pr: str, target_branch: str, base_sha: str,
+               existing_identity: str = "") -> dict:
+    """Build the scan body. pr is already the pull request number, or empty for a code scan."""
     repo = inventory["repo"]
     repo_url, commit = repo.get("repoURL"), repo.get("commitSHA")
     if not repo_url:
         raise SystemExit("error: the repository has no origin remote; set one so risks can be keyed to it")
     repo_name = repo_url.rsplit("/", 1)[-1]
-    short = commit[:8]
-    identity = "code-scan-{}-{}-{}".format(slug(repo_name)[:30], short, time.strftime("%Y%m%d%H%M"))
+    short = (commit or "")[:8]
+    pr_number = pr
 
     modules = {m["path"] for m in inventory.get("modules", [])}
     linked = parse_links(links)
-    unknown = [l["module"] for l in linked if l["module"] not in modules]
+    unknown = [item["module"] for item in linked if item["module"] not in modules]
     if unknown:
         print("warning: linked modules not detected by inventory: {}".format(", ".join(unknown)), file=sys.stderr)
 
@@ -71,29 +98,65 @@ def build_scan(inventory: dict, links: List[str]) -> dict:
         source["branch"] = repo["branch"]
     if linked:
         source["linkedServices"] = linked
-    return {
-        "identity": identity,
-        "name": "Code scan {}@{}".format(repo_name, short),
-        "tags": ["code-scan"],
-        "scanType": "CodeRepository",
+    if pr_number:
+        if not base_sha:
+            raise SystemExit("error: baseSHA is required for a pull request scan")
+        if not target_branch or target_branch.lower() == "null":
+            raise SystemExit("error: target branch is required for a pull request scan")
+        name = "CI scan {} PR {}@{}".format(repo_name, pr_number, short)
+        tags = ["ci-scan"]
+        description = "Pull request {}.".format(pr_number)
+        scan_type = "CIRiskScan"
+        source["scope"] = "pullRequest"
+        source["pullRequestNumber"] = pr_number
+        source["targetBranch"] = target_branch
+        source["baseSHA"] = base_sha
+    else:
+        name = "Code scan {}@{}".format(repo_name, short)
+        tags = ["code-scan"]
+        description = ""
+        scan_type = "CodeRepository"
+    if existing_identity:
+        return {"status": "ANALYSING", "source": {"codeRepository": source}}
+    body = {
+        "identity": "ci-scan-{}-pr-{}-{}".format(slug(repo_name)[:24], pr_number, time.strftime("%Y%m%d%H%M"))
+        if pr_number else "code-scan-{}-{}-{}".format(slug(repo_name)[:30], short, time.strftime("%Y%m%d%H%M")),
+        "name": name,
+        "tags": tags,
+        "scanType": scan_type,
         "detectionMethod": "External",
         "source": {"codeRepository": source},
     }
+    if description:
+        body["description"] = description
+    return body
 
 
-def build_findings(validated) -> dict:
+def commit_of(validated, context: Optional[dict]) -> str:
+    if isinstance(validated, dict) and validated.get("commitSHA"):
+        return str(validated["commitSHA"]).strip()
+    if context and context.get("commitSHA"):
+        return str(context["commitSHA"]).strip()
+    raise SystemExit("error: commitSHA is required")
+
+
+def build_findings(validated, commit: str, ci: bool) -> dict:
+    if not commit:
+        raise SystemExit("error: commitSHA is required")
     findings = []
-    for f in unwrap_list(validated, "valid", "findings"):
-        out = {k: f[k] for k in FINDING_FIELDS if f.get(k) not in (None, "", [])}
+    for finding in unwrap_list(validated, "valid", "findings"):
+        out = {key: finding[key] for key in FINDING_FIELDS if finding.get(key) not in (None, "", [])}
         out["codeLocations"] = [
-            {"file": l["file"], "startLine": l["startLine"], "endLine": l["endLine"], "snippet": l["snippet"]}
-            for l in f["codeLocations"]
+            {"file": loc["file"], "startLine": loc["startLine"], "endLine": loc["endLine"], "snippet": loc["snippet"]}
+            for loc in finding["codeLocations"]
         ]
+        if ci:
+            out["tags"] = [CI_FINDING_TAG]
         findings.append(out)
     if len(findings) > MAX_FINDINGS:
         raise SystemExit("error: {} findings; at most {} per scan. Re-run validate_evidence.py with a lower "
                          "--max-per-module.".format(len(findings), MAX_FINDINGS))
-    return {"findings": findings}
+    return {"findings": findings, "commitSHA": commit}
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -101,17 +164,27 @@ def main(argv: Optional[List[str]] = None) -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
     scan = sub.add_parser("scan")
     scan.add_argument("--inventory", required=True)
+    scan.add_argument("--context", required=True, help="preflight.json. Supplies the scan type, base SHA, and scan identity.")
     scan.add_argument("--link", action="append", default=[], help="MODULE=CHAOS_SERVICE_IDENTITY (repeatable)")
     scan.add_argument("--out", default="-")
-    fnd = sub.add_parser("findings")
-    fnd.add_argument("--findings", required=True, help="validate_evidence.py output")
-    fnd.add_argument("--out", default="-")
+    findings = sub.add_parser("findings")
+    findings.add_argument("--findings", required=True, help="validate_evidence.py output")
+    findings.add_argument("--context", required=True, help="preflight.json. A CIRiskScan adds ciRange:pullRequest.")
+    findings.add_argument("--out", default="-")
     args = parser.parse_args(argv)
 
+    context = load_json(args.context)
     if args.cmd == "scan":
-        write_json(args.out, build_scan(load_json(args.inventory), args.link))
+        number, target, base, existing = scan_request(context)
+        body = build_scan(load_json(args.inventory), args.link, number, target, base, existing)
+        write_json(args.out, body)
+        print("identity={}".format(existing or body.get("identity") or ""))
     else:
-        write_json(args.out, build_findings(load_json(args.findings)))
+        validated = load_json(args.findings)
+        body = build_findings(
+            validated, commit_of(validated, context), is_pull_request(context))
+        write_json(args.out, body)
+        print("findings={}".format(len(body["findings"])))
     return 0
 
 

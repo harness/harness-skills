@@ -1,5 +1,5 @@
 {
-  "version": "1.2.1",
+  "version": "1.3.0",
   "categories": [
     {"dir": "pipelines", "plugin": "harness-pipelines", "title": "Harness Pipelines & Execution", "description": "Create v0 and v1 pipelines, triggers, templates and freeze windows, then run, debug and migrate them.", "category": "ci-cd", "keywords": ["harness", "pipelines", "ci-cd", "triggers", "templates"]},
     {"dir": "infrastructure", "plugin": "harness-infrastructure", "title": "Harness Infrastructure & Resources", "description": "Define services, environments, infrastructure, connectors and secrets for Harness deployments.", "category": "infrastructure", "keywords": ["harness", "services", "environments", "connectors", "secrets"]},
@@ -9,6 +9,7 @@
     {"dir": "platform", "plugin": "harness-platform", "title": "Harness Platform Operations", "description": "Operate delegates, IaCM workspaces, cloud development environments, artifact registries, SBOMs, supply chain and pull requests.", "category": "platform", "keywords": ["harness", "delegates", "iacm", "cde", "artifacts", "sbom"]},
     {"dir": "security", "plugin": "harness-security", "title": "Harness Security Testing & Supply Chain", "description": "Add STO code, secret, container and DAST scans, SLSA provenance and artifact signing, and manage exemptions and PR attestation.", "category": "security", "keywords": ["harness", "sto", "security", "slsa", "signing"]},
     {"dir": "observability-governance", "plugin": "harness-observability-governance", "title": "Harness Observability & Governance", "description": "Costs, DORA, SLOs, chaos, scorecards, audits, OPA policies, IDP, SEI analytics and deployment risk insights.", "category": "observability", "keywords": ["harness", "observability", "governance", "chaos", "slo", "opa"]},
+    {"dir": "finops", "plugin": "harness-finops", "title": "Harness FinOps (Cloud Cost Management)", "description": "Investigate cost anomalies, act on savings recommendations, manage perspectives and cost categories, and produce FinOps business value reviews with Harness CCM.", "category": "observability", "keywords": ["harness", "ccm", "finops", "cloud-cost", "anomalies", "recommendations"]},
     {"dir": "unified-data-platform", "plugin": "harness-unified-data-platform", "title": "Harness Unified Data Platform", "description": "Query Harness data with HQL: discover queryable types and fields, then write, validate and run queries.", "category": "data", "keywords": ["harness", "hql", "analytics", "udp"]},
     {"dir": "agents", "plugin": "harness-agents", "title": "Harness AI Agents", "description": "Create Harness AI agents and agent templates for agentic pipeline workflows.", "category": "ai-agents", "keywords": ["harness", "agents", "ai"]}
   ]

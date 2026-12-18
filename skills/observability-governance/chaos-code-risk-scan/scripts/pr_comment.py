@@ -2,8 +2,8 @@
 """Post or update the CI scan summary as one pull request comment.
 
 GitHub, GitLab, Bitbucket Cloud, and Harness Code use the same comment body
-and marker. The agent image replaces GITHUB_TOKEN with an hbroker- placeholder;
-GitHub sends that placeholder to the in-container broker. A rejected request
+and marker. The agent image replaces Git tokens with an hbroker- placeholder;
+GitHub and GitLab send that placeholder to the in-container broker. A rejected request
 is printed and exits 0. The scan is already stored.
 
 Usage:
@@ -278,7 +278,7 @@ class Provider:
             raise CommentSkip("comment not posted: no {} token".format(self.name))
         if token.startswith(_BROKER_TOKEN_PREFIX) and not allow_broker:
             raise CommentSkip(
-                "comment not posted: {} requires an API token; the git broker placeholder is GitHub-only".format(
+                "comment not posted: {} requires an API token; only GitHub and GitLab support the git broker placeholder".format(
                     self.name
                 )
             )
@@ -337,12 +337,17 @@ class GitLabProvider(Provider):
     def __init__(self, repo_url: str, pr: str):
         super().__init__(repo_url, pr)
         project = urllib.parse.quote(self.path, safe="")
-        base = "https://{}/api/v4/projects/{}/merge_requests/{}/notes".format(self.host, project, pr)
+        path = "/api/v4/projects/{}/merge_requests/{}/notes".format(project, pr)
+        token = self.token()
+        base = broker_api_url(self.host, path) if token.startswith(_BROKER_TOKEN_PREFIX) else "https://" + self.host + path
         self.list_url = base + "?" + urllib.parse.urlencode({"activity_filter": "only_comments", "per_page": 100})
         self.create_url = base
 
     def headers(self) -> dict:
-        return {"PRIVATE-TOKEN": self.required_token()}
+        token = self.required_token(allow_broker=True)
+        if token.startswith(_BROKER_TOKEN_PREFIX):
+            return {"Authorization": "Bearer {}".format(token)}
+        return {"PRIVATE-TOKEN": token}
 
     def parse_page(self, data, headers: dict, current_url: str):
         if not isinstance(data, list):
@@ -479,19 +484,21 @@ def detect_provider(repo_url: str, pr: str):
     return None
 
 
-def broker_comment_url(path: str) -> str:
-    """Local broker URL for a GitHub API path.
-
-    GITHUB_API_URL is rewritten to http://127.0.0.1:8443/proxy/api.github.com
-    when the agent step sets it. That also allowlists api.github.com.
-    """
-    configured = (os.environ.get("GITHUB_API_URL") or "").strip().rstrip("/")
-    marker = "/proxy/api.github.com"
-    if marker in configured and configured.startswith("http://"):
-        base = configured.split(marker, 1)[0].rstrip("/")
-        return base + marker + path
+def broker_api_url(host: str, path: str) -> str:
+    """Local broker URL for a provider API host and path."""
+    marker = "/proxy/" + host
+    if host == "api.github.com":
+        configured = (os.environ.get("GITHUB_API_URL") or "").strip().rstrip("/")
+        if marker in configured and configured.startswith("http://"):
+            base = configured.split(marker, 1)[0].rstrip("/")
+            return base + marker + path
     broker = (os.environ.get("HARNESS_BROKER_URL") or _DEFAULT_BROKER).strip().rstrip("/")
     return broker + marker + path
+
+
+def broker_comment_url(path: str) -> str:
+    """Local broker URL for a GitHub API path."""
+    return broker_api_url("api.github.com", path)
 
 
 def _comment_id(comment: dict) -> int:
@@ -538,14 +545,16 @@ def next_page(current_url: str, link_header: str) -> str:
             break
     if not nxt:
         return ""
-    if current_url.startswith("http://127.0.0.1") or current_url.startswith("http://localhost"):
+    proxied = _PROXY_ORIGIN.match(current_url)
+    if proxied:
+        host = proxied.group(1)
         parsed = urllib.parse.urlparse(nxt)
         path = parsed.path
-        proxy = "/proxy/api.github.com"
+        proxy = "/proxy/" + host
         if proxy in path:
             path = path.split(proxy, 1)[1]
         query = ("?" + parsed.query) if parsed.query else ""
-        return broker_comment_url(path) + query
+        return broker_api_url(host, path) + query
     return nxt
 
 

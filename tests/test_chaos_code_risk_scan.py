@@ -327,6 +327,34 @@ class ProviderPublishTest(unittest.TestCase):
         _rows, following = provider.parse_page([], {"X-Next-Page": "2"}, provider.list_url)
         self.assertIn("page=2", following)
 
+    def test_gitlab_broker_posts_through_the_gitlab_proxy_and_paginates(self):
+        calls = []
+
+        def fake(provider, url, method, body=None):
+            calls.append((method, url, body))
+            if method == "GET":
+                return json.dumps([{"id": 8, "body": "old\n<!-- harness-ci-risk-scan -->"}]).encode(), {}
+            return b"{}", {}
+
+        with mock.patch.dict(os.environ, {
+            "DRONE_NETRC_PASSWORD": "hbroker-placeholder", "HARNESS_BROKER_URL": "",
+        }, clear=True):
+            provider = pr_comment.detect_provider("gitlab.com/acme/backend/payments", "41")
+            self.assertTrue(provider.create_url.startswith("http://127.0.0.1:8443/proxy/gitlab.com/api/v4/"))
+            self.assertIn("acme%2Fbackend%2Fpayments", provider.create_url)
+            self.assertEqual(provider.headers(), {"Authorization": "Bearer hbroker-placeholder"})
+            link = '<https://gitlab.com/api/v4/projects/acme%2Fbackend%2Fpayments/merge_requests/41/notes?page=2>; rel="next"'
+            _rows, following = provider.parse_page([], {"Link": link}, provider.list_url)
+            self.assertTrue(following.startswith("http://127.0.0.1:8443/proxy/gitlab.com/api/v4/"))
+            self.assertIn("page=2", following)
+            with mock.patch.object(pr_comment, "provider_request", fake):
+                action = pr_comment.publish(provider, "next")
+        self.assertEqual(action, "updated")
+        self.assertEqual([call[0] for call in calls], ["GET", "PUT"])
+        for _method, url, _body in calls:
+            self.assertTrue(url.startswith("http://127.0.0.1:8443/proxy/gitlab.com/"))
+        self.assertTrue(calls[1][1].endswith("/notes/8"))
+
     def test_bitbucket_paginates_normalizes_and_updates_raw_content(self):
         calls = []
 
@@ -404,19 +432,17 @@ class ProviderPublishTest(unittest.TestCase):
             with self.assertRaisesRegex(pr_comment.CommentSkip, "account identifier"):
                 pr_comment.detect_provider("git.harness.io/account/org/project/payments", "41")
 
-    def test_non_github_broker_placeholder_is_not_sent_to_provider(self):
+    def test_unsupported_broker_placeholder_is_not_sent_to_provider(self):
         with mock.patch.dict(os.environ, {"DRONE_NETRC_PASSWORD": "hbroker-placeholder"}, clear=True):
-            for repo in ("gitlab.com/acme/payments", "bitbucket.org/acme/payments"):
-                with self.subTest(repo=repo):
-                    provider = pr_comment.detect_provider(repo, "41")
-                    with self.assertRaisesRegex(pr_comment.CommentSkip, "GitHub-only"):
-                        provider.headers()
+            provider = pr_comment.detect_provider("bitbucket.org/acme/payments", "41")
+            with self.assertRaisesRegex(pr_comment.CommentSkip, "only GitHub and GitLab support"):
+                provider.headers()
         with mock.patch.dict(os.environ, {
             "DRONE_NETRC_PASSWORD": "hbroker-placeholder", "HARNESS_ACCOUNT_ID": "account",
             "HARNESS_BASE_URL": "https://app.harness.io",
         }, clear=True):
             provider = pr_comment.detect_provider("git.harness.io/account/org/project/payments", "41")
-            with self.assertRaisesRegex(pr_comment.CommentSkip, "GitHub-only"):
+            with self.assertRaisesRegex(pr_comment.CommentSkip, "only GitHub and GitLab support"):
                 provider.headers()
 
 
@@ -437,9 +463,12 @@ class ProviderMainTest(unittest.TestCase):
                     raise list_payload
                 return FakeResponse(list_payload if request.get_method() == "GET" else {})
 
+            opener = mock.Mock()
+            opener.open = fake
             out = io.StringIO()
             with mock.patch.dict(os.environ, env, clear=True), \
                     mock.patch.object(pr_comment.urllib.request, "urlopen", fake), \
+                    mock.patch.object(pr_comment.urllib.request, "build_opener", return_value=opener), \
                     contextlib.redirect_stdout(out):
                 code = pr_comment.main([
                     "--repo", "/tmp", "--pr", "41", "--scan", str(root / "scan.json"),
@@ -471,6 +500,18 @@ class ProviderMainTest(unittest.TestCase):
                 self.assertIn("# Harness CI Risk Scan", text)
                 self.assertIn("**RR Score:** 42.", text)
                 self.assertIn(pr_comment._COMMENT_MARKER, text)
+
+    def test_cli_gitlab_broker_placeholder_posts_through_local_broker(self):
+        code, output, requests = self.run_main("gitlab.com/acme/backend/payments", {
+            "DRONE_NETRC_PASSWORD": "hbroker-placeholder", "HARNESS_BROKER_URL": "",
+        }, [])
+        self.assertEqual(code, 0)
+        self.assertIn("comment posted", output)
+        self.assertEqual([request.get_method() for request in requests], ["GET", "POST"])
+        for request in requests:
+            self.assertTrue(request.full_url.startswith("http://127.0.0.1:8443/proxy/gitlab.com/api/v4/"))
+            self.assertEqual(request.headers["Authorization"], "Bearer hbroker-placeholder")
+            self.assertNotIn("Private-token", request.headers)
 
     def test_cli_network_failure_is_non_fatal(self):
         code, output, requests = self.run_main(

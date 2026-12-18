@@ -445,6 +445,45 @@ class ProviderPublishTest(unittest.TestCase):
             with self.assertRaisesRegex(pr_comment.CommentSkip, "only GitHub and GitLab support"):
                 provider.headers()
 
+    def test_bitbucket_broker_placeholder_posts_through_the_local_broker(self):
+        with mock.patch.dict(os.environ, {"BITBUCKET_TOKEN": "hbroker-placeholder"}, clear=True):
+            provider = pr_comment.detect_provider("bitbucket.org/acme/payments", "41")
+            self.assertTrue(provider.create_url.startswith(
+                "http://127.0.0.1:8443/proxy/api.bitbucket.org/2.0/repositories/acme/payments/"
+            ))
+            self.assertEqual(provider.headers()["Authorization"], "Bearer hbroker-placeholder")
+            self.assertNotIn("https://api.bitbucket.org", provider.create_url)
+            _rows, following = provider.parse_page(
+                {"values": [], "next": "https://api.bitbucket.org/2.0/repositories/acme/payments/pullrequests/41/comments?page=2"},
+                {},
+                provider.list_url,
+            )
+            self.assertTrue(following.startswith("http://127.0.0.1:8443/proxy/api.bitbucket.org/"))
+            self.assertIn("page=2", following)
+
+    def test_harness_code_token_posts_through_the_local_broker(self):
+        env = {
+            "HARNESS_CODE_TOKEN": "hbroker-placeholder", "HARNESS_ACCOUNT_ID": "account",
+            "HARNESS_ORG_ID": "org", "HARNESS_PROJECT_ID": "project",
+            "HARNESS_BASE_URL": "https://app.harness.io",
+        }
+        with mock.patch.dict(os.environ, env, clear=True):
+            provider = pr_comment.detect_provider("git.harness.io/account/org/project/payments", "41")
+            self.assertTrue(provider.create_url.startswith("http://127.0.0.1:8443/proxy/app.harness.io/gateway/code/"))
+            self.assertEqual(provider.headers()["x-api-key"], "hbroker-placeholder")
+            self.assertNotIn("https://app.harness.io", provider.create_url)
+
+    def test_unscoped_harness_api_key_placeholder_stays_off_the_broker(self):
+        env = {
+            "HARNESS_API_KEY": "hbroker-placeholder", "HARNESS_ACCOUNT_ID": "account",
+            "HARNESS_BASE_URL": "https://app.harness.io",
+        }
+        with mock.patch.dict(os.environ, env, clear=True):
+            provider = pr_comment.detect_provider("git.harness.io/account/org/project/payments", "41")
+            with self.assertRaisesRegex(pr_comment.CommentSkip, "only GitHub and GitLab support"):
+                provider.headers()
+        self.assertTrue(provider.create_url.startswith("https://app.harness.io/"))
+
 
 class ProviderMainTest(unittest.TestCase):
     def run_main(self, repo_url, env, list_payload):

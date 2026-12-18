@@ -509,10 +509,10 @@ A code scan does not post a comment. A comment failure does not undo the scan.
 |---|---|
 | GitHub | `GITHUB_TOKEN`, `GH_TOKEN`, or `DRONE_NETRC_PASSWORD`. An `hbroker-` placeholder uses the local GitHub broker |
 | GitLab | `GITLAB_TOKEN`, `GL_TOKEN`, or `DRONE_NETRC_PASSWORD`. An `hbroker-` placeholder uses the local GitLab broker. Self-managed hosts need `DRONE_REPO_SCM=GitLab` |
-| Bitbucket Cloud | `BITBUCKET_TOKEN` or `DRONE_NETRC_PASSWORD`; add `BITBUCKET_USERNAME` or `DRONE_NETRC_USERNAME` for Basic API-token auth |
-| Harness Code | `HARNESS_API_KEY` or `DRONE_NETRC_PASSWORD`, plus the existing account and API URL context. Missing context or credentials skips the comment |
+| Bitbucket Cloud | `BITBUCKET_TOKEN` or `DRONE_NETRC_PASSWORD`. An `hbroker-` `BITBUCKET_TOKEN` uses the local broker. Add `BITBUCKET_USERNAME` or `DRONE_NETRC_USERNAME` for Basic API-token auth. `BITBUCKET_API_URL` must be `https://api.bitbucket.org` so the broker allowlists that host |
+| Harness Code | `HARNESS_CODE_TOKEN`, `HARNESS_API_KEY`, or `DRONE_NETRC_PASSWORD`, plus the existing account and API URL context. An `hbroker-` `HARNESS_CODE_TOKEN` uses the local broker. Missing context or credentials skips the comment |
 
-Do not call provider APIs yourself. The `hbroker-` placeholder is supported for GitHub and GitLab.
+Do not call provider APIs yourself. The `hbroker-` placeholder is sent to the local broker for GitHub, GitLab, `BITBUCKET_TOKEN`, and `HARNESS_CODE_TOKEN`.
 If the script prints `comment not posted` or `comment skipped`, say that in the
 summary and continue.
 
@@ -646,7 +646,7 @@ module and 100 per scan; the validator enforces both.
 | `the repository has no origin remote` | Add an `origin` remote; risks are keyed by repo URL |
 | Stored repo URL starts with `127.0.0.1/proxy/` | Use inventory `repo.repoURL`. The git broker prefix is not the repository |
 | Service identity ends in `-root` on a single-module repo | Use the module's `serviceIdentity`. `root` is only for the `.` module of a monorepo |
-| Pull request has no scan comment | Check the provider credentials in Phase 9. GitHub and GitLab send an `hbroker-` placeholder to the in-container broker; other providers need a real API token. Harness Code also needs its account and API URL context and otherwise skips. A later run updates the comment containing `<!-- harness-ci-risk-scan -->`. A comment failure does not change the scan, and a code scan does not post a comment |
+| Pull request has no scan comment | Check the provider credentials in Phase 9. GitHub and GitLab send an `hbroker-` placeholder to the in-container broker. Bitbucket does so for `BITBUCKET_TOKEN`, and Harness Code does so for `HARNESS_CODE_TOKEN`. The broker allowlists a host only when a URL env names it (`GITHUB_API_URL`, `GITLAB_API_URL`, `BITBUCKET_API_URL`, or the Harness execution URL). Harness Code also needs its account and API URL context and otherwise skips. A later run updates the comment containing `<!-- harness-ci-risk-scan -->`. A comment failure does not change the scan, and a code scan does not post a comment |
 | `snippet does not match the file` | Copy the snippet from the file at `HEAD`; check the line range covers it |
 | `names none of the rule faults` | Mention one of the rule's `spec.faults` in `resilienceTestingRec` |
 | `rule ... is not in the fetched rule list` | Re-fetch rules after creating one in Phase 5 |

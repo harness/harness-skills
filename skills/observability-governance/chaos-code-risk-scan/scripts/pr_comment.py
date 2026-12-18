@@ -2,9 +2,10 @@
 """Post or update the CI scan summary as one pull request comment.
 
 GitHub, GitLab, Bitbucket Cloud, and Harness Code use the same comment body
-and marker. The agent image replaces Git tokens with an hbroker- placeholder;
-GitHub and GitLab send that placeholder to the in-container broker. A rejected request
-is printed and exits 0. The scan is already stored.
+and marker. The agent image replaces Git tokens with an hbroker- placeholder.
+GitHub and GitLab send that placeholder to the in-container broker. Bitbucket
+sends it for BITBUCKET_TOKEN, and Harness Code sends it for HARNESS_CODE_TOKEN.
+A rejected request is printed and exits 0. The scan is already stored.
 
 Usage:
   pr_comment.py --repo REPO --pr N --scan scan.json --findings findings.json --rules rules.json --coverage coverage.json --score 42
@@ -272,6 +273,17 @@ class Provider:
     def token(self) -> str:
         return _env(*self.token_names)
 
+    def token_env(self) -> str:
+        for name in self.token_names:
+            if _env(name):
+                return name
+        return ""
+
+    def uses_broker(self, *envs) -> bool:
+        """True when the selected token is a placeholder the broker swaps for this provider."""
+        token = self.token()
+        return bool(token.startswith(_BROKER_TOKEN_PREFIX) and self.token_env() in envs)
+
     def required_token(self, allow_broker=False) -> str:
         token = self.token()
         if not token:
@@ -368,14 +380,18 @@ class BitbucketProvider(Provider):
         workspace, separator, repository = self.path.partition("/")
         if not workspace or not separator or not repository or "/" in repository:
             raise ValueError("Bitbucket repo URL must be bitbucket.org/workspace/repo")
-        base = "https://api.bitbucket.org/2.0/repositories/{}/{}/pullrequests/{}/comments".format(
+        path = "/2.0/repositories/{}/{}/pullrequests/{}/comments".format(
             urllib.parse.quote(workspace, safe=""), urllib.parse.quote(repository, safe=""), pr
         )
-        self.list_url = base + "?pagelen=100"
+        if self.uses_broker("BITBUCKET_TOKEN"):
+            base = broker_api_url("api.bitbucket.org", path)
+        else:
+            base = "https://api.bitbucket.org" + path
         self.create_url = base
+        self.list_url = base + "?pagelen=100"
 
     def headers(self) -> dict:
-        token = self.required_token()
+        token = self.required_token(allow_broker=self.uses_broker("BITBUCKET_TOKEN"))
         username = _env("BITBUCKET_USERNAME", "DRONE_NETRC_USERNAME")
         if username:
             raw = "{}:{}".format(username, token).encode("utf-8")
@@ -394,13 +410,16 @@ class BitbucketProvider(Provider):
             {"id": row.get("id"), "body": (row.get("content") or {}).get("raw") or ""}
             for row in data["values"] if isinstance(row, dict)
         ]
-        return rows, (data.get("next") or "")
+        following = data.get("next") or ""
+        if following and _PROXY_ORIGIN.match(current_url):
+            following = next_page(current_url, "<{}>; rel=\"next\"".format(following))
+        return rows, following
 
 
 class HarnessProvider(Provider):
     name = "Harness Code"
     update_method = "PATCH"
-    token_names = ("HARNESS_API_KEY", "DRONE_NETRC_PASSWORD")
+    token_names = ("HARNESS_CODE_TOKEN", "HARNESS_API_KEY", "DRONE_NETRC_PASSWORD")
 
     def __init__(self, repo_url: str, pr: str):
         super().__init__(repo_url, pr)
@@ -429,15 +448,21 @@ class HarnessProvider(Provider):
         if project:
             scope["projectIdentifier"] = project
         self.scope_query = urllib.parse.urlencode(scope)
-        base = "{}/gateway/code/api/v1/repos/{}/pullreq/{}".format(
-            api_origin, urllib.parse.quote(repository, safe=""), pr
-        )
+        suffix = "/gateway/code/api/v1/repos/{}/pullreq/{}".format(urllib.parse.quote(repository, safe=""), pr)
+        if self.uses_broker("HARNESS_CODE_TOKEN"):
+            parsed = urllib.parse.urlparse(api_origin)
+            host = parsed.hostname or ""
+            if parsed.port:
+                host = "{}:{}".format(parsed.hostname, parsed.port)
+            base = broker_api_url(host, suffix)
+        else:
+            base = api_origin.rstrip("/") + suffix
         self.create_url = base + "/comments?" + self.scope_query
         self.list_url = base + "/activities?" + self.scope_query + "&kind=comment&limit=100"
         self.label = repository
 
     def headers(self) -> dict:
-        token = self.required_token()
+        token = self.required_token(allow_broker=self.uses_broker("HARNESS_CODE_TOKEN"))
         return {"Authorization": "Bearer {}".format(token), "x-api-key": token}
 
     def payload(self, body: str) -> dict:

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Post or update the CI scan summary as one pull request comment.
 
-GitHub, GitLab, Bitbucket Cloud, and Harness Code use the same comment body
-and marker. The agent image replaces Git tokens with an hbroker- placeholder.
-GitHub and GitLab send that placeholder to the in-container broker. Bitbucket
-sends it for BITBUCKET_TOKEN, and Harness Code sends it for HARNESS_CODE_TOKEN.
-A rejected request is printed and exits 0. The scan is already stored.
+GitHub, GitLab, and Bitbucket Cloud use the same comment body and marker.
+The agent image replaces Git tokens with an hbroker- placeholder. GitHub and
+GitLab send that placeholder to the in-container broker. Bitbucket sends it
+for BITBUCKET_TOKEN. A rejected request is printed and exits 0. The scan is
+already stored.
 
 Usage:
   pr_comment.py --repo REPO --pr N --scan scan.json --findings findings.json --rules rules.json --coverage coverage.json --score 42
@@ -290,7 +290,7 @@ class Provider:
             raise CommentSkip("comment not posted: no {} token".format(self.name))
         if token.startswith(_BROKER_TOKEN_PREFIX) and not allow_broker:
             raise CommentSkip(
-                "comment not posted: {} requires an API token; only GitHub and GitLab support the git broker placeholder".format(
+                "comment not posted: {} requires an API token; only GitHub, GitLab, and BITBUCKET_TOKEN support the git broker placeholder".format(
                     self.name
                 )
             )
@@ -416,82 +416,6 @@ class BitbucketProvider(Provider):
         return rows, following
 
 
-class HarnessProvider(Provider):
-    name = "Harness Code"
-    update_method = "PATCH"
-    token_names = ("HARNESS_CODE_TOKEN", "HARNESS_API_KEY", "DRONE_NETRC_PASSWORD")
-
-    def __init__(self, repo_url: str, pr: str):
-        super().__init__(repo_url, pr)
-        execution = _env("HARNESS_EXECUTION_URL")
-        account = _env("HARNESS_ACCOUNT_ID")
-        matched = re.search(r"/ng/account/([^/]+)/", execution)
-        if matched:
-            account = account or matched.group(1)
-        org = _env("HARNESS_ORG_ID", "HARNESS_ORG")
-        project = _env("HARNESS_PROJECT_ID", "HARNESS_PROJECT")
-        configured = _env("HARNESS_API_URL", "HARNESS_BASE_URL", "HARNESS_UI_URL", "HARNESS_EXECUTION_URL")
-        api_origin = _ui_origin(configured)
-        repository = self.path.rsplit("/", 1)[-1]
-        missing = []
-        if not repository:
-            missing.append("repository identifier")
-        if not account:
-            missing.append("account identifier")
-        if not api_origin:
-            missing.append("API URL")
-        if missing:
-            raise CommentSkip("comment skipped: Harness Code is missing {}".format(", ".join(missing)))
-        scope = {"accountIdentifier": account}
-        if org:
-            scope["orgIdentifier"] = org
-        if project:
-            scope["projectIdentifier"] = project
-        self.scope_query = urllib.parse.urlencode(scope)
-        suffix = "/gateway/code/api/v1/repos/{}/pullreq/{}".format(urllib.parse.quote(repository, safe=""), pr)
-        if self.uses_broker("HARNESS_CODE_TOKEN"):
-            parsed = urllib.parse.urlparse(api_origin)
-            host = parsed.hostname or ""
-            if parsed.port:
-                host = "{}:{}".format(parsed.hostname, parsed.port)
-            base = broker_api_url(host, suffix)
-        else:
-            base = api_origin.rstrip("/") + suffix
-        self.create_url = base + "/comments?" + self.scope_query
-        self.list_url = base + "/activities?" + self.scope_query + "&kind=comment&limit=100"
-        self.label = repository
-
-    def headers(self) -> dict:
-        token = self.required_token(allow_broker=self.uses_broker("HARNESS_CODE_TOKEN"))
-        return {"Authorization": "Bearer {}".format(token), "x-api-key": token}
-
-    def payload(self, body: str) -> dict:
-        return {"text": body}
-
-    def parse_page(self, data, headers: dict, current_url: str):
-        if isinstance(data, list):
-            rows = data
-        elif isinstance(data, dict):
-            rows = unwrap_list(data, "items", "data", "activities", "content")
-        else:
-            raise ValueError("Harness Code activities response is not a list")
-        comments = [
-            {"id": row.get("id"), "body": row.get("text") or ""}
-            for row in rows if isinstance(row, dict)
-        ]
-        following = ""
-        if len(rows) >= 100:
-            created = []
-            for row in rows:
-                try:
-                    created.append(int(row.get("created")))
-                except (TypeError, ValueError):
-                    continue
-            if created:
-                following = _with_query(current_url, after=max(created))
-        return comments, following
-
-
 def detect_provider(repo_url: str, pr: str):
     normalized = normalize_repo_url(repo_url) or ""
     host, _, path = normalized.partition("/")
@@ -504,8 +428,6 @@ def detect_provider(repo_url: str, pr: str):
         return BitbucketProvider(repo_url, pr)
     if host == "gitlab.com" or hint == "gitlab":
         return GitLabProvider(repo_url, pr)
-    if re.match(r"^git\d*\.harness\.io$", host) or hint in ("harness", "harnesscode", "code"):
-        return HarnessProvider(repo_url, pr)
     return None
 
 

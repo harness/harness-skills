@@ -200,12 +200,10 @@ class CommentBodyTest(unittest.TestCase):
         github = self.body({}, "github.com/acme/payments")
         gitlab = self.body({}, "gitlab.com/acme/backend/payments")
         bitbucket = self.body({}, "bitbucket.org/acme/payments")
-        harness = self.body({}, "git.harness.io/account/org/project/payments")
         self.assertIn("https://github.com/acme/payments/commit/abcdef1234567890", github)
         self.assertIn("https://gitlab.com/acme/backend/payments/-/commit/abcdef1234567890", gitlab)
         self.assertIn("https://bitbucket.org/acme/payments/commits/abcdef1234567890", bitbucket)
-        self.assertIn("**Commit:** `abcdef123456`\n", harness)
-        for text in (github, gitlab, bitbucket, harness):
+        for text in (github, gitlab, bitbucket):
             self.assertIn("# Harness CI Risk Scan", text)
             self.assertIn("Found **1** resilience risk", text)
             self.assertIn(pr_comment._COMMENT_MARKER, text)
@@ -389,60 +387,10 @@ class ProviderPublishTest(unittest.TestCase):
         decoded = base64.b64decode(authorization.split(" ", 1)[1]).decode("utf-8")
         self.assertEqual(decoded, "user@example.com:api-token")
 
-    def test_harness_reads_activities_and_patches_a_comment(self):
-        calls = []
-
-        def fake(provider, url, method, body=None):
-            calls.append((method, url, body))
-            if method == "GET":
-                return json.dumps([
-                    {"id": 7, "text": "unrelated", "created": 1},
-                    {"id": 8, "text": "old\n<!-- harness-ci-risk-scan -->", "created": 2},
-                ]).encode(), {}
-            return b"{}", {}
-
-        env = {
-            "HARNESS_API_KEY": "harness-token", "HARNESS_ACCOUNT_ID": "account",
-            "HARNESS_ORG_ID": "org", "HARNESS_PROJECT_ID": "project",
-            "HARNESS_BASE_URL": "https://app.harness.io",
-        }
-        with mock.patch.dict(os.environ, env, clear=True):
-            provider = pr_comment.detect_provider("git.harness.io/account/org/project/payments", "41")
-            self.assertIn("kind=comment", provider.list_url)
-            self.assertIn("accountIdentifier=account", provider.list_url)
-            self.assertEqual(provider.headers()["x-api-key"], "harness-token")
-            self.assertEqual(provider.payload("next"), {"text": "next"})
-            with mock.patch.object(pr_comment, "provider_request", fake):
-                action = pr_comment.publish(provider, "next")
-        self.assertEqual(action, "updated")
-        self.assertEqual(calls[1][0], "PATCH")
-        self.assertIn("/comments/8?", calls[1][1])
-        self.assertIn("orgIdentifier=org", calls[1][1])
-        self.assertIn("projectIdentifier=project", calls[1][1])
-
-    def test_harness_activity_pagination_uses_after_and_missing_scope_skips(self):
-        env = {"HARNESS_API_KEY": "harness-token", "HARNESS_ACCOUNT_ID": "account",
-               "HARNESS_BASE_URL": "https://app.harness.io"}
-        with mock.patch.dict(os.environ, env, clear=True):
-            provider = pr_comment.detect_provider("git0.harness.io/account/org/project/payments", "41")
-        rows = [{"id": i + 1, "text": "note", "created": 100 + i} for i in range(100)]
-        _comments, following = provider.parse_page(rows, {}, provider.list_url)
-        self.assertIn("after=199", following)
-        with mock.patch.dict(os.environ, {"HARNESS_BASE_URL": "https://app.harness.io"}, clear=True):
-            with self.assertRaisesRegex(pr_comment.CommentSkip, "account identifier"):
-                pr_comment.detect_provider("git.harness.io/account/org/project/payments", "41")
-
     def test_unsupported_broker_placeholder_is_not_sent_to_provider(self):
         with mock.patch.dict(os.environ, {"DRONE_NETRC_PASSWORD": "hbroker-placeholder"}, clear=True):
             provider = pr_comment.detect_provider("bitbucket.org/acme/payments", "41")
-            with self.assertRaisesRegex(pr_comment.CommentSkip, "only GitHub and GitLab support"):
-                provider.headers()
-        with mock.patch.dict(os.environ, {
-            "DRONE_NETRC_PASSWORD": "hbroker-placeholder", "HARNESS_ACCOUNT_ID": "account",
-            "HARNESS_BASE_URL": "https://app.harness.io",
-        }, clear=True):
-            provider = pr_comment.detect_provider("git.harness.io/account/org/project/payments", "41")
-            with self.assertRaisesRegex(pr_comment.CommentSkip, "only GitHub and GitLab support"):
+            with self.assertRaisesRegex(pr_comment.CommentSkip, "only GitHub, GitLab, and BITBUCKET_TOKEN support"):
                 provider.headers()
 
     def test_bitbucket_broker_placeholder_posts_through_the_local_broker(self):
@@ -460,30 +408,6 @@ class ProviderPublishTest(unittest.TestCase):
             )
             self.assertTrue(following.startswith("http://127.0.0.1:8443/proxy/api.bitbucket.org/"))
             self.assertIn("page=2", following)
-
-    def test_harness_code_token_posts_through_the_local_broker(self):
-        env = {
-            "HARNESS_CODE_TOKEN": "hbroker-placeholder", "HARNESS_ACCOUNT_ID": "account",
-            "HARNESS_ORG_ID": "org", "HARNESS_PROJECT_ID": "project",
-            "HARNESS_BASE_URL": "https://app.harness.io",
-        }
-        with mock.patch.dict(os.environ, env, clear=True):
-            provider = pr_comment.detect_provider("git.harness.io/account/org/project/payments", "41")
-            self.assertTrue(provider.create_url.startswith("http://127.0.0.1:8443/proxy/app.harness.io/gateway/code/"))
-            self.assertEqual(provider.headers()["x-api-key"], "hbroker-placeholder")
-            self.assertNotIn("https://app.harness.io", provider.create_url)
-
-    def test_unscoped_harness_api_key_placeholder_stays_off_the_broker(self):
-        env = {
-            "HARNESS_API_KEY": "hbroker-placeholder", "HARNESS_ACCOUNT_ID": "account",
-            "HARNESS_BASE_URL": "https://app.harness.io",
-        }
-        with mock.patch.dict(os.environ, env, clear=True):
-            provider = pr_comment.detect_provider("git.harness.io/account/org/project/payments", "41")
-            with self.assertRaisesRegex(pr_comment.CommentSkip, "only GitHub and GitLab support"):
-                provider.headers()
-        self.assertTrue(provider.create_url.startswith("https://app.harness.io/"))
-
 
 class ProviderMainTest(unittest.TestCase):
     def run_main(self, repo_url, env, list_payload):
@@ -521,11 +445,6 @@ class ProviderMainTest(unittest.TestCase):
             ("github.com/acme/payments", {"GITHUB_TOKEN": "github-token"}, [], "GitHub"),
             ("gitlab.com/acme/backend/payments", {"GITLAB_TOKEN": "gitlab-token"}, [], "GitLab"),
             ("bitbucket.org/acme/payments", {"BITBUCKET_TOKEN": "bitbucket-token"}, {"values": []}, "Bitbucket"),
-            ("git.harness.io/account/org/project/payments", {
-                "HARNESS_API_KEY": "harness-token", "HARNESS_ACCOUNT_ID": "account",
-                "HARNESS_ORG_ID": "org", "HARNESS_PROJECT_ID": "project",
-                "HARNESS_BASE_URL": "https://app.harness.io",
-            }, [], "Harness Code"),
         ]
         for repo, env, payload, provider_name in cases:
             with self.subTest(provider=provider_name):
@@ -535,7 +454,7 @@ class ProviderMainTest(unittest.TestCase):
                 self.assertIn(provider_name, output)
                 self.assertEqual([request.get_method() for request in requests], ["GET", "POST"])
                 body = json.loads(requests[1].data.decode("utf-8"))
-                text = body.get("body") or body.get("text") or body["content"]["raw"]
+                text = body.get("body") or body["content"]["raw"]
                 self.assertIn("# Harness CI Risk Scan", text)
                 self.assertIn("**RR Score:** 42.", text)
                 self.assertIn(pr_comment._COMMENT_MARKER, text)
@@ -561,14 +480,10 @@ class ProviderMainTest(unittest.TestCase):
         self.assertIn("offline", output)
         self.assertEqual(len(requests), 1)
 
-    def test_cli_missing_harness_token_and_unsupported_provider_are_non_fatal(self):
-        code, output, requests = self.run_main("git.harness.io/account/org/project/payments", {
-            "HARNESS_ACCOUNT_ID": "account", "HARNESS_BASE_URL": "https://app.harness.io",
-        }, [])
-        self.assertEqual(code, 0)
-        self.assertIn("comment not posted: no Harness Code token", output)
-        self.assertEqual(requests, [])
-        code, output, requests = self.run_main("example.com/acme/payments", {}, [])
-        self.assertEqual(code, 0)
-        self.assertIn("comment skipped: unsupported repository provider", output)
-        self.assertEqual(requests, [])
+    def test_cli_harness_code_and_unsupported_provider_are_non_fatal(self):
+        for repo in ("git.harness.io/account/org/project/payments", "example.com/acme/payments"):
+            with self.subTest(repo=repo):
+                code, output, requests = self.run_main(repo, {"HARNESS_API_KEY": "unused"}, [])
+                self.assertEqual(code, 0)
+                self.assertIn("comment skipped: unsupported repository provider", output)
+                self.assertEqual(requests, [])

@@ -63,6 +63,21 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(chosen["scanIdentity"], "scan-ci")
 
 
+class FetchTargetTest(unittest.TestCase):
+    def test_existing_target_ref_does_not_fetch_again(self):
+        with mock.patch.object(preflight, "git_or_none", return_value="abc123") as ref, \
+                mock.patch.object(preflight, "git") as git_call:
+            preflight.fetch_target("/repo", "main")
+        ref.assert_called_once_with("/repo", "rev-parse", "--verify", "refs/remotes/origin/main")
+        git_call.assert_not_called()
+
+    def test_missing_target_ref_is_fetched(self):
+        with mock.patch.object(preflight, "git_or_none", return_value=None), \
+                mock.patch.object(preflight, "git") as git_call:
+            preflight.fetch_target("/repo", "main")
+        git_call.assert_called_once_with("/repo", "fetch", "--depth=1", "origin", "main")
+
+
 class BuildScanTest(unittest.TestCase):
     def test_cursor_code_scan_creates_a_repository_scan(self):
         body = build_payload.build_scan(INVENTORY, [], "", "", "")

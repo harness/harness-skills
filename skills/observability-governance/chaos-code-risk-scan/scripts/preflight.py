@@ -82,7 +82,9 @@ def broker_rejected_v2(detail: str) -> bool:
 
 
 def fetch_target(repo: str, target: str) -> None:
-    """Fetch one branch. Retry once with git protocol v0; do not change repo config."""
+    """Use an existing target ref, or fetch it once with a protocol-v0 retry."""
+    if git_or_none(repo, "rev-parse", "--verify", "refs/remotes/origin/{}".format(target)):
+        return
     try:
         git(repo, "fetch", "--depth=1", "origin", target)
         return

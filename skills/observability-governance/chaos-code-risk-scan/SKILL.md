@@ -16,7 +16,7 @@ description: >-
   scan, resilience review of this service.
 metadata:
   author: Harness
-  version: 1.1.0
+  version: 1.2.0
   mcp-server: harness-mcp-v2
   module: CHAOS
   summary: Scan a code repository for chaos-provable resilience risks and report them as a risk scan
@@ -484,12 +484,21 @@ When `preflight.scanIdentity` is empty, and the mode is `full` or validation kep
 Run `pr_comment.py` only when `preflight.scanType` is `CIRiskScan`, after findings
 are submitted. `harness_get` the scan first and pass `--score` with
 `riskSummary.score`. Posting before that get leaves the score as not available.
-The first run posts one comment. A later push to the same pull request updates
-that comment (`comment updated`). The comment carries `<!-- harness-ci-risk-scan -->`.
+The script uses the same comment body for GitHub, GitLab, Bitbucket Cloud, and
+Harness Code. The first run posts one comment. A later push to the same pull
+request updates the comment carrying `<!-- harness-ci-risk-scan -->` (`comment updated`).
 A code scan does not post a comment. A comment failure does not undo the scan.
-Do not call `api.github.com` yourself. `GITHUB_TOKEN` starting with `hbroker-`
-is the placeholder the script sends to the local broker. If the script prints
-`comment not posted` or `comment skipped`, say that in the summary and continue.
+
+| Provider | Authentication |
+|---|---|
+| GitHub | `GITHUB_TOKEN`, `GH_TOKEN`, or `DRONE_NETRC_PASSWORD`. An `hbroker-` placeholder uses the local GitHub broker |
+| GitLab | `GITLAB_TOKEN`, `GL_TOKEN`, or `DRONE_NETRC_PASSWORD`. Self-managed hosts need `DRONE_REPO_SCM=GitLab` |
+| Bitbucket Cloud | `BITBUCKET_TOKEN` or `DRONE_NETRC_PASSWORD`; add `BITBUCKET_USERNAME` or `DRONE_NETRC_USERNAME` for Basic API-token auth |
+| Harness Code | `HARNESS_API_KEY` or `DRONE_NETRC_PASSWORD`, plus the existing account and API URL context. Missing context or credentials skips the comment |
+
+Do not call provider APIs yourself. The `hbroker-` placeholder is GitHub-only.
+If the script prints `comment not posted` or `comment skipped`, say that in the
+summary and continue.
 
 ```bash
 SKILL_DIR="<directory containing this file>"; TMP="/tmp/chaos-scan"; REPO="<preflight repo>"; mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/pr_comment.py" --repo "$REPO" --pr "<preflight pullRequestNumber>" \
@@ -619,7 +628,7 @@ module and 100 per scan; the validator enforces both.
 | `the repository has no origin remote` | Add an `origin` remote; risks are keyed by repo URL |
 | Stored repo URL starts with `127.0.0.1/proxy/` | Use inventory `repo.repoURL`. The git broker prefix is not the repository |
 | Service identity ends in `-root` on a single-module repo | Use the module's `serviceIdentity`. `root` is only for the `.` module of a monorepo |
-| Pull request has no scan comment | `pr_comment.py` posts through the in-container broker when `GITHUB_TOKEN` starts with `hbroker-`. A direct call to `api.github.com` with that placeholder returns 401. A later run updates the comment that contains `<!-- harness-ci-risk-scan -->`. A code scan does not post a comment |
+| Pull request has no scan comment | Check the provider credentials in Phase 9. GitHub alone sends an `hbroker-` placeholder to the in-container broker; other providers need a real API token. Harness Code also needs its account and API URL context and otherwise skips. A later run updates the comment containing `<!-- harness-ci-risk-scan -->`. A comment failure does not change the scan, and a code scan does not post a comment |
 | `snippet does not match the file` | Copy the snippet from the file at `HEAD`; check the line range covers it |
 | `names none of the rule faults` | Mention one of the rule's `spec.faults` in `resilienceTestingRec` |
 | `rule ... is not in the fetched rule list` | Re-fetch rules after creating one in Phase 5 |

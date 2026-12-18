@@ -392,6 +392,8 @@ class BitbucketProvider(Provider):
 
     def headers(self) -> dict:
         token = self.required_token(allow_broker=self.uses_broker("BITBUCKET_TOKEN"))
+        if token.startswith(_BROKER_TOKEN_PREFIX):
+            return {"Authorization": "Bearer {}".format(token)}
         username = _env("BITBUCKET_USERNAME", "DRONE_NETRC_USERNAME")
         if username:
             raw = "{}:{}".format(username, token).encode("utf-8")

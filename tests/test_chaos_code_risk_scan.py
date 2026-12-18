@@ -394,7 +394,9 @@ class ProviderPublishTest(unittest.TestCase):
                 provider.headers()
 
     def test_bitbucket_broker_placeholder_posts_through_the_local_broker(self):
-        with mock.patch.dict(os.environ, {"BITBUCKET_TOKEN": "hbroker-placeholder"}, clear=True):
+        with mock.patch.dict(os.environ, {
+            "BITBUCKET_TOKEN": "hbroker-placeholder", "BITBUCKET_USERNAME": "ci-bot",
+        }, clear=True):
             provider = pr_comment.detect_provider("bitbucket.org/acme/payments", "41")
             self.assertTrue(provider.create_url.startswith(
                 "http://127.0.0.1:8443/proxy/api.bitbucket.org/2.0/repositories/acme/payments/"
@@ -470,6 +472,18 @@ class ProviderMainTest(unittest.TestCase):
             self.assertTrue(request.full_url.startswith("http://127.0.0.1:8443/proxy/gitlab.com/api/v4/"))
             self.assertEqual(request.headers["Authorization"], "Bearer hbroker-placeholder")
             self.assertNotIn("Private-token", request.headers)
+
+    def test_cli_bitbucket_broker_placeholder_with_username_uses_bearer(self):
+        code, output, requests = self.run_main("bitbucket.org/acme/payments", {
+            "BITBUCKET_TOKEN": "hbroker-placeholder", "BITBUCKET_USERNAME": "ci-bot",
+            "HARNESS_BROKER_URL": "",
+        }, {"values": []})
+        self.assertEqual(code, 0)
+        self.assertIn("comment posted", output)
+        self.assertEqual([request.get_method() for request in requests], ["GET", "POST"])
+        for request in requests:
+            self.assertTrue(request.full_url.startswith("http://127.0.0.1:8443/proxy/api.bitbucket.org/"))
+            self.assertEqual(request.headers["Authorization"], "Bearer hbroker-placeholder")
 
     def test_cli_network_failure_is_non_fatal(self):
         code, output, requests = self.run_main(

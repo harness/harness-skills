@@ -64,27 +64,27 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(chosen["pullRequestNumber"], "")
         self.assertEqual(chosen["baseSHA"], "")
 
-    def test_worker_code_scan_keeps_the_precreated_scan(self):
+    def test_ui_code_scan_keeps_the_precreated_scan(self):
         chosen = preflight.classify("null", "", "scan-code")
         self.assertEqual(chosen["scanType"], "CodeRepository")
         self.assertEqual(chosen["scanIdentity"], "scan-code")
         self.assertEqual(chosen["pullRequestNumber"], "")
 
-    def test_worker_ci_scan(self):
+    def test_ci_scan_has_no_precreated_scan(self):
         chosen = preflight.classify("41", "main", "scan-ci")
         self.assertEqual(chosen, {
             "scanType": "CIRiskScan",
             "pullRequestNumber": "41",
             "targetBranch": "main",
             "baseSHA": "",
-            "scanIdentity": "scan-ci",
+            "scanIdentity": "",
         })
 
     def test_missing_target_is_still_a_ci_scan(self):
         chosen = preflight.classify("41", "null", "scan-ci")
         self.assertEqual(chosen["scanType"], "CIRiskScan")
         self.assertEqual(chosen["targetBranch"], "")
-        self.assertEqual(chosen["scanIdentity"], "scan-ci")
+        self.assertEqual(chosen["scanIdentity"], "")
 
 
 class FetchTargetTest(unittest.TestCase):
@@ -112,7 +112,7 @@ class BuildScanTest(unittest.TestCase):
         self.assertNotIn("pullRequestNumber", source)
         self.assertNotIn("description", body)
 
-    def test_worker_code_scan_updates_the_existing_scan(self):
+    def test_ui_code_scan_updates_the_existing_scan(self):
         body = build_payload.build_scan(INVENTORY, [], "", "", "", "scan-code")
         self.assertEqual(set(body), {"status", "source"})
         self.assertEqual(body["status"], "ANALYSING")
@@ -125,9 +125,11 @@ class BuildScanTest(unittest.TestCase):
             build_payload.build_scan(INVENTORY, [], "41", "main", "")
         self.assertIn("baseSHA", str(caught.exception.code))
 
-    def test_worker_ci_scan_updates_with_pull_request_source(self):
+    def test_ci_scan_creates_even_when_an_identity_is_passed(self):
         body = build_payload.build_scan(INVENTORY, ["api=payments-api"], "41", "main", "abc123", "scan-ci")
-        self.assertEqual(set(body), {"status", "source"})
+        self.assertEqual(body["scanType"], "CIRiskScan")
+        self.assertTrue(body["identity"].startswith("ci-scan-"))
+        self.assertNotIn("status", body)
         source = body["source"]["codeRepository"]
         self.assertEqual(source["pullRequestNumber"], "41")
         self.assertEqual(source["targetBranch"], "main")
@@ -150,7 +152,7 @@ class BuildScanTest(unittest.TestCase):
             "targetBranch": "main",
             "baseSHA": "abc123",
         })
-        self.assertEqual((number, target, base, identity), ("41", "main", "abc123", "scan-ci"))
+        self.assertEqual((number, target, base, identity), ("41", "main", "abc123", ""))
         self.assertTrue(build_payload.is_pull_request({"scanType": "CIRiskScan"}))
 
     def test_context_without_a_scan_type_is_rejected(self):

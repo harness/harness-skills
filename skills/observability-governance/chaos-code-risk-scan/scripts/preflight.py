@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Resolve the repository and which scan this run is.
 
-A positive DRONE_PULL_REQUEST is a CIRiskScan. The script fetches the target
-branch and records the merge-base as baseSHA. Any other value is a
-CodeRepository scan and does not fetch.
+A positive DRONE_PULL_REQUEST is a CIRiskScan. That run has no scan yet, so
+scanIdentity stays empty. The script
+fetches the target branch and records the merge-base as baseSHA. Any other
+value is a CodeRepository scan and does not fetch. A code scan keeps
+CHAOS_RISK_SCAN_ID only when the UI already created the scan.
 
 Usage: preflight.py [--repo PATH] --out FILE
 
 On failure the script still writes --out when that path is a file. The object
-has scanIdentity (empty when no scan was pre-created) and error. A non-empty
-scanIdentity is the scan the caller marks ERRORED.
+has scanIdentity and error. scanIdentity is set only for a UI code scan. A CI
+failure and a code scan with no UI scan leave it empty, and the caller does
+not mark a scan ERRORED.
 """
 
 import argparse
@@ -52,16 +55,19 @@ def env_text(name: str) -> str:
 
 
 def classify(pr_raw: str, target_raw: str, scan_id_raw: str) -> dict:
-    """Decide the scan type. baseSHA is filled later, and only for a pull request."""
+    """Decide the scan type. baseSHA is filled later, and only for a pull request.
+
+    A pull request has no scan yet, so its scanIdentity is empty. A code scan
+    keeps scan_id_raw when the UI created that scan.
+    """
     number = pull_request_number(pr_raw)
-    identity = scan_identity(scan_id_raw)
     if not number:
         return {
             "scanType": "CodeRepository",
             "pullRequestNumber": "",
             "targetBranch": "",
             "baseSHA": "",
-            "scanIdentity": identity,
+            "scanIdentity": scan_identity(scan_id_raw),
         }
     target = target_raw.strip()
     if not target or target.lower() == "null":
@@ -71,7 +77,7 @@ def classify(pr_raw: str, target_raw: str, scan_id_raw: str) -> dict:
         "pullRequestNumber": number,
         "targetBranch": target,
         "baseSHA": "",
-        "scanIdentity": identity,
+        "scanIdentity": "",
     }
 
 
@@ -145,12 +151,13 @@ def failure_message(exc: SystemExit) -> str:
     return "error: preflight failed"
 
 
-def record_failure(out: str, exc: SystemExit, scan_id_raw: str) -> None:
-    """Write the pre-created scan id and the error. An empty id means no scan to update."""
+def record_failure(out: str, exc: SystemExit, scan_id_raw: str, pr_raw: str = "") -> None:
+    """Write the error. A pull request has no scan to mark ERRORED."""
     if not out or out == "-":
         return
+    identity = "" if pull_request_number(pr_raw) else scan_identity(scan_id_raw)
     try:
-        write_json(out, {"scanIdentity": scan_identity(scan_id_raw), "error": failure_message(exc)})
+        write_json(out, {"scanIdentity": identity, "error": failure_message(exc)})
     except OSError:
         return
 
@@ -170,7 +177,7 @@ def main(argv: Optional[list] = None) -> int:
             scan_id_raw,
         )
     except SystemExit as exc:
-        record_failure(args.out, exc, scan_id_raw)
+        record_failure(args.out, exc, scan_id_raw, env_text("DRONE_PULL_REQUEST"))
         raise
     write_json(args.out, body)
     return 0

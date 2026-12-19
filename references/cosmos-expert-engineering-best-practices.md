@@ -210,6 +210,15 @@ spec validation -> plan approval -> independent implementation
 - Prefer a direct supported integration. Use a custom webhook or MCP only for a real integration gap.
 - A missing top-level tool does not prove that no supported path exists; inspect progressive discovery options before declaring a blocker.
 
+### Resource efficiency
+
+- Set explicit concurrency for expensive tests, builds, and browser runs.
+- Start with one heavy operation per owner and increase only from measured capacity.
+- Share caches only when their identity and invalidation rules are verified.
+- Prefer focused verification and the smallest faithful execution path.
+- Never bypass an admission or resource guard merely to make a task finish.
+- Treat queuing, backpressure, and deferred work as normal outcomes, not silent failures.
+
 ## 6. Reliability and safety
 
 ### Permission boundaries
@@ -232,6 +241,15 @@ Classify before acting:
 | Product defect | Fix within approved scope and add regression coverage |
 | Out-of-scope failure | Do not fix or hide it; identify the correct owner |
 | Lost callback or interrupted session | Resume from the latest verified checkpoint without duplicate effects |
+
+### Default retry policy
+
+- Retry only operations classified as transient or rate-limited.
+- For idempotent reads, use at most three attempts with exponential delays of 1, 2, and 4 seconds plus jitter, unless the provider specifies a longer `Retry-After` interval.
+- Do not retry permission, validation, schema, authorization, or deterministic product failures.
+- For writes, use an idempotency key or stable operation identity. If the response is ambiguous, read provider state before any retry.
+- Bound total wait time and record the final pending action. Never use an unbounded retry loop as recovery.
+- Reconcile once after recovery and deliver one final result, even if multiple callbacks arrive.
 
 ### State and recovery
 

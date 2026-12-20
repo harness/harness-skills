@@ -83,7 +83,7 @@ fme/experts/fme-autopilot-isolated-test/state/
 
 Create Jira claims with `auggie cloud vfs put` and no `--overwrite` or `--base-seq`. The default create-only behavior rejects an existing claim. Read the claim after a duplicate attempt and require the original owner to remain unchanged.
 
-Update root records with the latest `--base-seq`. Unrelated roots use different files and do not contend. A stale sequence must fail with `409 Conflict`. On conflict, reread and stop if another active owner won. Never merge over an active owner's session URL, heartbeat, subscription ID, acknowledgement, or processed-event IDs. Only the current owner may refresh ownership.
+Create each root record initially with create-only `auggie cloud vfs put`, without `--overwrite` or `--base-seq`. On creation conflict, reread the winner and apply the active-owner stop. Update existing root records with the latest `--base-seq`. Unrelated roots use different files and do not contend. A stale sequence must fail with `409 Conflict`. On conflict, reread and stop if another active owner won. Never merge over an active owner's session URL, heartbeat, subscription ID, acknowledgement, or processed-event IDs. Only the current owner may refresh ownership.
 
 Create Jira claims immediately after exact-ticket reuse or approved ticket creation. They prevent duplicate claims for the same verified Jira key after session creation. They do not prove pre-session deduplication, pre-Jira cross-root deduplication, or durable queueing. Require a concurrent same-root acquisition test with exactly one winner and no loser side effects.
 

@@ -4,7 +4,7 @@
     "name": "Harness"
   },
   "metadata": {
-    "description": "79 Harness skills for AI coding agents, as 10 domain plugins."
+    "description": "84 Harness skills for AI coding agents, as 11 domain plugins."
   },
   "plugins": [
     {
@@ -184,6 +184,30 @@
         "chaos",
         "slo",
         "opa"
+      ],
+      "author": {
+        "name": "Harness"
+      },
+      "repository": "https://github.com/harness/harness-skills",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "harness-finops",
+      "displayName": "Harness FinOps (Cloud Cost Management)",
+      "description": "5 skills: Investigate cost anomalies, act on savings recommendations, manage perspectives and cost categories, and produce FinOps business value reviews with Harness CCM.",
+      "source": ".",
+      "strict": false,
+      "skills": [
+        "./skills/finops"
+      ],
+      "category": "observability",
+      "keywords": [
+        "harness",
+        "ccm",
+        "finops",
+        "cloud-cost",
+        "anomalies",
+        "recommendations"
       ],
       "author": {
         "name": "Harness"

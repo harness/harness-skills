@@ -196,6 +196,27 @@ class CommentBodyTest(unittest.TestCase):
         self.assertIn("**4** actionable facts reviewed", text)
         self.assertNotIn("covering all", text)
 
+    def test_scan_link_opens_the_build_scan_overview(self):
+        env = {
+            "HARNESS_ACCOUNT_ID": "ED1eFGP3ST2wxQsOAtOZqg",
+            "HARNESS_ORG_ID": "default",
+            "HARNESS_PROJECT_ID": "default_project",
+            "HARNESS_BASE_URL": "https://saas-central-devspace.harness-test.com",
+            "HARNESS_EXECUTION_URL": "",
+            "HARNESS_UI_URL": "",
+            "HARNESS_ORG": "",
+            "HARNESS_PROJECT": "",
+        }
+        with mock.patch.dict(os.environ, env, clear=False):
+            text = self.body({})
+        self.assertIn(
+            "https://saas-central-devspace.harness-test.com/ng/account/ED1eFGP3ST2wxQsOAtOZqg"
+            "/module/chaos/orgs/default/projects/default_project/scans/build-scans/scan-ci?tab=OVERVIEW",
+            text,
+        )
+        self.assertNotIn("scans/ci-risk", text)
+        self.assertNotIn("/scans/build-scans?", text)
+
     def test_provider_commit_links_keep_the_same_comment_structure(self):
         github = self.body({}, "github.com/acme/payments")
         gitlab = self.body({}, "gitlab.com/acme/backend/payments")

@@ -128,7 +128,13 @@ def _ui_origin(url: str) -> str:
     return matched.group(0).rstrip("/") if matched else ""
 
 
-def _scans_link() -> str:
+def _scan_page(identity: str) -> str:
+    """Overview URL for this CI risk scan.
+
+    The list lives at scans/build-scans. The scan page is that path plus the
+    scan identity and tab=OVERVIEW.
+    """
+    identity = (identity or "").strip()
     account = (os.environ.get("HARNESS_ACCOUNT_ID") or "").strip()
     org = (os.environ.get("HARNESS_ORG_ID") or os.environ.get("HARNESS_ORG") or "").strip()
     project = (os.environ.get("HARNESS_PROJECT_ID") or os.environ.get("HARNESS_PROJECT") or "").strip()
@@ -138,10 +144,15 @@ def _scans_link() -> str:
     matched = re.search(r"/ng/account/([^/]+)/", execution)
     if matched:
         account = account or matched.group(1)
-    if not (account and org and project and base):
+    if not (identity and account and org and project and base):
         return ""
-    url = "{}/ng/account/{}/module/chaos/orgs/{}/projects/{}/scans/ci-risk".format(base, account, org, project)
-    return "[All CI Risk Scans]({})".format(url)
+    return "{}/ng/account/{}/module/chaos/orgs/{}/projects/{}/scans/build-scans/{}?tab=OVERVIEW".format(
+        base,
+        urllib.parse.quote(account, safe=""),
+        urllib.parse.quote(org, safe=""),
+        urllib.parse.quote(project, safe=""),
+        urllib.parse.quote(identity, safe=""),
+    )
 
 
 def _commit_line(source: dict) -> str:
@@ -213,12 +224,14 @@ def comment_body(scan: dict, findings: dict, rules=None, coverage=None, score=No
         lines.extend(["## Top risks", ""])
         lines.extend(["- {}".format(item) for item in highlighted])
         lines.append("")
-    link = _scans_link()
-    if link:
-        lines.extend([link, ""])
-    identity = scan.get("identity") or ""
+    identity = (scan.get("identity") or "").strip()
     status = str(scan.get("status") or "").strip()
-    if identity:
+    page = _scan_page(identity)
+    if identity and page:
+        scan_line = "**Scan:** [{}]({})".format(identity, page)
+        if status:
+            scan_line += " ({})".format(status)
+    elif identity:
         scan_line = "**Scan:** {}".format(_md_code(identity))
         if status:
             scan_line += " ({})".format(status)

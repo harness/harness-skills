@@ -83,6 +83,13 @@ def scan_identity(value: Optional[str]) -> str:
     return text
 
 
+def existing_scan_identity(is_ci_scan: bool, value: Optional[str]) -> str:
+    """Return no identity for a CI scan. A code scan keeps a UI identity."""
+    if is_ci_scan:
+        return ""
+    return scan_identity(value)
+
+
 def normalize_module(module: Optional[str]) -> str:
     module = (module or "").strip()
     if module.startswith("./"):

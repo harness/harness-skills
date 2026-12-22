@@ -21,7 +21,8 @@ import time
 from typing import List, Optional, Tuple
 
 from _common import (
-    MAX_FINDINGS, load_json, normalize_module, pull_request_number, scan_identity, slug, unwrap_list, write_json,
+    MAX_FINDINGS, existing_scan_identity, load_json, normalize_module, pull_request_number, slug,
+    unwrap_list, write_json,
 )
 
 FINDING_FIELDS = (
@@ -63,15 +64,16 @@ def scan_request(context: Optional[dict]) -> Tuple[str, str, str, str]:
     """
     if not isinstance(context, dict) or context.get("scanType") not in ("CIRiskScan", "CodeRepository"):
         raise SystemExit("error: --context must be preflight.json")
-    identity = scan_identity(context.get("scanIdentity"))
-    if context.get("scanType") == "CodeRepository":
+    is_ci = context.get("scanType") == "CIRiskScan"
+    identity = existing_scan_identity(is_ci, context.get("scanIdentity"))
+    if not is_ci:
         return "", "", "", identity
     number = pull_request_number(str(context.get("pullRequestNumber") or ""))
     if not number:
         raise SystemExit("error: pull request number is required for a CI scan")
     target_branch = (context.get("targetBranch") or "").strip()
     base_sha = (context.get("baseSHA") or "").strip()
-    return number, target_branch, base_sha, ""
+    return number, target_branch, base_sha, identity
 
 
 def is_pull_request(context: Optional[dict]) -> bool:

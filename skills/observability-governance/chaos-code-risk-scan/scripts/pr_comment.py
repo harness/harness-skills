@@ -131,8 +131,7 @@ def _ui_origin(url: str) -> str:
 def _scan_page(identity: str) -> str:
     """Overview URL for this CI risk scan.
 
-    The list lives at scans/build-scans. The scan page is that path plus the
-    scan identity and tab=OVERVIEW.
+    Each pull request has one scan. The page is scans/build-scans/<identity>.
     """
     identity = (identity or "").strip()
     account = (os.environ.get("HARNESS_ACCOUNT_ID") or "").strip()
@@ -155,19 +154,37 @@ def _scan_page(identity: str) -> str:
     )
 
 
+def _scm_hint() -> str:
+    return re.sub(r"[^a-z]", "", (os.environ.get("DRONE_REPO_SCM") or "").lower())
+
+
+def repo_provider(repo_url: str):
+    """Return host, path, and github, gitlab, or bitbucket.
+
+    A known host wins. DRONE_REPO_SCM selects GitLab only for another host,
+    which is how a self-managed GitLab is recognized.
+    """
+    normalized = normalize_repo_url(repo_url) or ""
+    host, _, path = normalized.partition("/")
+    if host == "github.com" and path:
+        return host, path, "github"
+    if host == "bitbucket.org" and path:
+        return host, path, "bitbucket"
+    if (host == "gitlab.com" or _scm_hint() == "gitlab") and host and path:
+        return host, path, "gitlab"
+    return host, path, ""
+
+
 def _commit_line(source: dict) -> str:
     full = (source.get("commitSHA") or "").strip()
     shown = full[:12]
-    repo_url = source.get("repoURL") or ""
-    normalized = normalize_repo_url(repo_url) or ""
-    host, _, path = normalized.partition("/")
-    hint = re.sub(r"[^a-z]", "", (os.environ.get("DRONE_REPO_SCM") or "").lower())
+    host, path, kind = repo_provider(source.get("repoURL") or "")
     url = ""
-    if host == "github.com" and path:
+    if kind == "github":
         url = "https://github.com/{}/commit/{}".format(path, full)
-    elif (host == "gitlab.com" or hint == "gitlab") and host and path:
+    elif kind == "gitlab":
         url = "https://{}/{}/-/commit/{}".format(host, path, full)
-    elif host == "bitbucket.org" and path:
+    elif kind == "bitbucket":
         url = "https://bitbucket.org/{}/commits/{}".format(path, full)
     if url and full:
         return "**Commit:** [{}]({})".format(_md_code(shown), url)
@@ -253,10 +270,6 @@ def _env(*names) -> str:
     return ""
 
 
-def github_token() -> str:
-    return _env("GITHUB_TOKEN", "GH_TOKEN", "DRONE_NETRC_PASSWORD")
-
-
 def _with_query(url: str, **updates) -> str:
     parsed = urllib.parse.urlparse(url)
     query = dict(urllib.parse.parse_qsl(parsed.query, keep_blank_values=True))
@@ -292,10 +305,10 @@ class Provider:
                 return name
         return ""
 
-    def uses_broker(self, *envs) -> bool:
-        """True when the selected token is a placeholder the broker swaps for this provider."""
+    def uses_broker(self, env: str) -> bool:
+        """True when the selected token is a placeholder the broker swaps for this env var."""
         token = self.token()
-        return bool(token.startswith(_BROKER_TOKEN_PREFIX) and self.token_env() in envs)
+        return bool(token.startswith(_BROKER_TOKEN_PREFIX) and self.token_env() == env)
 
     def required_token(self, allow_broker=False) -> str:
         token = self.token()
@@ -331,7 +344,9 @@ class GitHubProvider(Provider):
         super().__init__(repo_url, pr)
         path = "/repos/{}/issues/{}/comments".format(urllib.parse.quote(self.path, safe="/"), pr)
         token = self.token()
-        self.create_url = broker_comment_url(path) if token.startswith(_BROKER_TOKEN_PREFIX) else "https://api.github.com" + path
+        self.create_url = (
+            broker_api_url("api.github.com", path) if token.startswith(_BROKER_TOKEN_PREFIX) else "https://api.github.com" + path
+        )
         self.list_url = self.create_url + "?per_page=100"
 
     def headers(self) -> dict:
@@ -432,16 +447,12 @@ class BitbucketProvider(Provider):
 
 
 def detect_provider(repo_url: str, pr: str):
-    normalized = normalize_repo_url(repo_url) or ""
-    host, _, path = normalized.partition("/")
-    if not host or not path:
-        return None
-    hint = re.sub(r"[^a-z]", "", (os.environ.get("DRONE_REPO_SCM") or "").lower())
-    if host == "github.com":
+    _host, _path, kind = repo_provider(repo_url)
+    if kind == "github":
         return GitHubProvider(repo_url, pr)
-    if host == "bitbucket.org":
+    if kind == "bitbucket":
         return BitbucketProvider(repo_url, pr)
-    if host == "gitlab.com" or hint == "gitlab":
+    if kind == "gitlab":
         return GitLabProvider(repo_url, pr)
     return None
 
@@ -456,11 +467,6 @@ def broker_api_url(host: str, path: str) -> str:
             return base + marker + path
     broker = (os.environ.get("HARNESS_BROKER_URL") or _DEFAULT_BROKER).strip().rstrip("/")
     return broker + marker + path
-
-
-def broker_comment_url(path: str) -> str:
-    """Local broker URL for a GitHub API path."""
-    return broker_api_url("api.github.com", path)
 
 
 def _comment_id(comment: dict) -> int:

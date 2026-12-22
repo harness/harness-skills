@@ -196,7 +196,7 @@ class CommentBodyTest(unittest.TestCase):
         self.assertIn("**4** actionable facts reviewed", text)
         self.assertNotIn("covering all", text)
 
-    def test_scan_link_opens_the_build_scan_overview(self):
+    def test_scan_link_opens_this_build_scan(self):
         env = {
             "HARNESS_ACCOUNT_ID": "ED1eFGP3ST2wxQsOAtOZqg",
             "HARNESS_ORG_ID": "default",
@@ -210,12 +210,12 @@ class CommentBodyTest(unittest.TestCase):
         with mock.patch.dict(os.environ, env, clear=False):
             text = self.body({})
         self.assertIn(
-            "https://saas-central-devspace.harness-test.com/ng/account/ED1eFGP3ST2wxQsOAtOZqg"
-            "/module/chaos/orgs/default/projects/default_project/scans/build-scans/scan-ci?tab=OVERVIEW",
+            "**Scan:** [scan-ci](https://saas-central-devspace.harness-test.com/ng/account/ED1eFGP3ST2wxQsOAtOZqg"
+            "/module/chaos/orgs/default/projects/default_project/scans/build-scans/scan-ci?tab=OVERVIEW) (COMPLETED)",
             text,
         )
         self.assertNotIn("scans/ci-risk", text)
-        self.assertNotIn("/scans/build-scans?", text)
+        self.assertNotIn("All CI Risk Scans", text)
 
     def test_provider_commit_links_keep_the_same_comment_structure(self):
         github = self.body({}, "github.com/acme/payments")
@@ -307,22 +307,28 @@ class CommentPublishTest(unittest.TestCase):
         self.assertIn("comment skipped", out.getvalue())
 
 
+def gitlab_note_request(calls):
+    """Record provider calls and return one existing scan note."""
+
+    def fake(provider, url, method, body=None):
+        calls.append((method, url, body))
+        if method == "GET":
+            return json.dumps([{"id": 8, "body": "old\n<!-- harness-ci-risk-scan -->"}]).encode(), {}
+        return b"{}", {}
+
+    return fake
+
+
 class ProviderPublishTest(unittest.TestCase):
     def test_gitlab_nested_group_updates_a_note_with_private_token(self):
         calls = []
-
-        def fake(provider, url, method, body=None):
-            calls.append((method, url, body))
-            if method == "GET":
-                return json.dumps([{"id": 8, "body": "old\n<!-- harness-ci-risk-scan -->"}]).encode(), {}
-            return b"{}", {}
 
         with mock.patch.dict(os.environ, {"GITLAB_TOKEN": "gitlab-token"}, clear=True):
             provider = pr_comment.detect_provider("https://gitlab.com/acme/backend/payments.git", "41")
             self.assertIn("acme%2Fbackend%2Fpayments", provider.list_url)
             self.assertEqual(provider.headers()["PRIVATE-TOKEN"], "gitlab-token")
             self.assertEqual(provider.payload("next"), {"body": "next"})
-            with mock.patch.object(pr_comment, "provider_request", fake):
+            with mock.patch.object(pr_comment, "provider_request", gitlab_note_request(calls)):
                 action = pr_comment.publish(provider, "next")
         self.assertEqual(action, "updated")
         self.assertEqual(calls[1][0], "PUT")
@@ -349,12 +355,6 @@ class ProviderPublishTest(unittest.TestCase):
     def test_gitlab_broker_posts_through_the_gitlab_proxy_and_paginates(self):
         calls = []
 
-        def fake(provider, url, method, body=None):
-            calls.append((method, url, body))
-            if method == "GET":
-                return json.dumps([{"id": 8, "body": "old\n<!-- harness-ci-risk-scan -->"}]).encode(), {}
-            return b"{}", {}
-
         with mock.patch.dict(os.environ, {
             "DRONE_NETRC_PASSWORD": "hbroker-placeholder", "HARNESS_BROKER_URL": "",
         }, clear=True):
@@ -366,7 +366,7 @@ class ProviderPublishTest(unittest.TestCase):
             _rows, following = provider.parse_page([], {"Link": link}, provider.list_url)
             self.assertTrue(following.startswith("http://127.0.0.1:8443/proxy/gitlab.com/api/v4/"))
             self.assertIn("page=2", following)
-            with mock.patch.object(pr_comment, "provider_request", fake):
+            with mock.patch.object(pr_comment, "provider_request", gitlab_note_request(calls)):
                 action = pr_comment.publish(provider, "next")
         self.assertEqual(action, "updated")
         self.assertEqual([call[0] for call in calls], ["GET", "PUT"])

@@ -21,7 +21,9 @@ import subprocess
 import sys
 from typing import Optional
 
-from _common import git, git_or_none, normalize_repo_url, pull_request_number, scan_identity, write_json
+from _common import (
+    existing_scan_identity, git, git_or_none, normalize_repo_url, pull_request_number, write_json,
+)
 
 
 def has_origin(path: str) -> bool:
@@ -67,7 +69,7 @@ def classify(pr_raw: str, target_raw: str, scan_id_raw: str) -> dict:
             "pullRequestNumber": "",
             "targetBranch": "",
             "baseSHA": "",
-            "scanIdentity": scan_identity(scan_id_raw),
+            "scanIdentity": existing_scan_identity(False, scan_id_raw),
         }
     target = target_raw.strip()
     if not target or target.lower() == "null":
@@ -77,7 +79,7 @@ def classify(pr_raw: str, target_raw: str, scan_id_raw: str) -> dict:
         "pullRequestNumber": number,
         "targetBranch": target,
         "baseSHA": "",
-        "scanIdentity": "",
+        "scanIdentity": existing_scan_identity(True, scan_id_raw),
     }
 
 
@@ -155,7 +157,7 @@ def record_failure(out: str, exc: SystemExit, scan_id_raw: str, pr_raw: str = ""
     """Write the error. A pull request has no scan to mark ERRORED."""
     if not out or out == "-":
         return
-    identity = "" if pull_request_number(pr_raw) else scan_identity(scan_id_raw)
+    identity = existing_scan_identity(bool(pull_request_number(pr_raw)), scan_id_raw)
     try:
         write_json(out, {"scanIdentity": identity, "error": failure_message(exc)})
     except OSError:

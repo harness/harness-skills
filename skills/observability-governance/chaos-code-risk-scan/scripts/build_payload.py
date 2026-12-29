@@ -4,9 +4,11 @@
   scan      body for harness_create, or for harness_update when a scan already exists
   findings  body for harness_execute(resource_type=chaos_risk_scan, action=submit_findings)
 
-The scan type, pull request number, target branch, base SHA, and an existing
-scan identity come from preflight.json (--context). A pull request scan without
-baseSHA exits 1. A code scan omits the pull request fields.
+The scan type, pull request number, target branch, and base SHA come from
+preflight.json (--context). A pull request scan has no existing identity and
+is always a create. A code scan uses scanIdentity when the UI created it.
+A pull request scan without baseSHA exits 1. A code scan omits the pull
+request fields.
 
 Usage:
   build_payload.py scan --inventory INVENTORY.json --context PREFLIGHT.json [--link MODULE=SERVICE ...] --out FILE
@@ -19,7 +21,8 @@ import time
 from typing import List, Optional, Tuple
 
 from _common import (
-    MAX_FINDINGS, load_json, normalize_module, pull_request_number, scan_identity, slug, unwrap_list, write_json,
+    MAX_FINDINGS, existing_scan_identity, load_json, normalize_module, pull_request_number, slug,
+    unwrap_list, write_json,
 )
 
 FINDING_FIELDS = (
@@ -57,11 +60,13 @@ def scan_request(context: Optional[dict]) -> Tuple[str, str, str, str]:
     """Return pull request number, target branch, base SHA, and an existing scan identity.
 
     context is preflight.json. A code scan returns an empty pull request number.
+    A CI scan returns an empty identity: nothing created that scan ahead of this run.
     """
     if not isinstance(context, dict) or context.get("scanType") not in ("CIRiskScan", "CodeRepository"):
         raise SystemExit("error: --context must be preflight.json")
-    identity = scan_identity(context.get("scanIdentity"))
-    if context.get("scanType") == "CodeRepository":
+    is_ci = context.get("scanType") == "CIRiskScan"
+    identity = existing_scan_identity(is_ci, context.get("scanIdentity"))
+    if not is_ci:
         return "", "", "", identity
     number = pull_request_number(str(context.get("pullRequestNumber") or ""))
     if not number:
@@ -116,7 +121,7 @@ def build_scan(inventory: dict, links: List[str], pr: str, target_branch: str, b
         tags = ["code-scan"]
         description = ""
         scan_type = "CodeRepository"
-    if existing_identity:
+    if existing_identity and not pr_number:
         return {"status": "ANALYSING", "source": {"codeRepository": source}}
     body = {
         "identity": "ci-scan-{}-pr-{}-{}".format(slug(repo_name)[:24], pr_number, time.strftime("%Y%m%d%H%M"))

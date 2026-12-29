@@ -16,7 +16,7 @@ description: >-
   scan, resilience review of this service.
 metadata:
   author: Harness
-  version: 1.1.0
+  version: 1.2.0
   mcp-server: harness-mcp-v2
   module: CHAOS
   summary: Scan a code repository for chaos-provable resilience risks and report them as a risk scan
@@ -45,19 +45,26 @@ Preflight chooses the run. Do not choose it yourself, and do not read
 
 | Run | `preflight.json` | Phase 9 |
 |---|---|---|
-| CI pull request, worker | `scanType` `CIRiskScan`, `scanIdentity` set | Update that scan, submit, then `pr_comment.py` |
-| Branch scan, worker | `scanType` `CodeRepository`, `scanIdentity` set | Update that scan and submit. No comment |
-| Branch scan, Cursor | `scanType` `CodeRepository`, `scanIdentity` empty | Create the scan, then submit. No comment |
+| CI pull request | `scanType` `CIRiskScan`, `scanIdentity` empty | Create the scan, submit, then `pr_comment.py` |
+| Code scan, UI | `scanType` `CodeRepository`, `scanIdentity` set | Update that scan and submit. No comment |
+| Code scan, Cursor or another external agent | `scanType` `CodeRepository`, `scanIdentity` empty | Create the scan, then submit. No comment |
 
-`scanIdentity` is the scan the UI already created. It is the scan this run
-fills. It is not a baseline. A set `scanIdentity` never means create a second scan.
+A CI pull request has no scan yet. Empty `scanIdentity` on `CIRiskScan` is
+the normal run. Create it in Phase 9. Do not re-read `CHAOS_RISK_SCAN_ID`,
+and do not treat the empty id as a missing scan.
+
+`scanIdentity` is set only for a code scan the UI already created. That is
+the scan this run fills. It is not a baseline, and it is not a CI scan. A
+set `scanIdentity` never means create a second scan.
 
 One prompt runs the whole flow. Do not ask the user to choose an org, project, module,
 service, rule, or to approve a create or a submit. Stop only when there is no git
 checkout under the workspace, the checkout has no `origin` remote, preflight exits 1,
 or the Harness MCP call fails authentication (`invalid api key` or not authenticated).
-When preflight exits 1 and it recorded a `scanIdentity`, mark that scan `ERRORED`
-before stopping. An empty `scanIdentity` stops with no scan update. An
+When preflight exits 1 and it recorded a `scanIdentity`, that is a UI code
+scan: mark it `ERRORED` before stopping. An empty `scanIdentity` is a CI pull
+request or a code scan from Cursor or another external agent. No scan exists
+yet, so stop with no scan update. An
 authentication failure is not retried. Any other tool error is retried once.
 A create or update that times out, or that returns no success body, is not a
 failure yet: list that resource by identity and reuse it when it exists. Report
@@ -106,11 +113,11 @@ If preflight exits 1, read `$TMP/preflight.json` when it exists. That file has
 `error` and `scanIdentity`. It is not a repository. Do not inventory, do not
 create a scan, and do not post a pull request comment.
 
-- `scanIdentity` non-empty: a worker run, code or CI, whose scan the UI already
-  created. `harness_update` that scan with `confirm: true`, `status` `ERRORED`,
-  and `errorMessage` set to `error`. Do not create a replacement scan. Then stop.
-- `scanIdentity` empty, or the file missing: a Cursor run, or no pre-created
-  scan. Stop.
+- `scanIdentity` non-empty: a code scan the UI already created. `harness_update`
+  that scan with `confirm: true`, `status` `ERRORED`, and `errorMessage` set to
+  `error`. Do not create a replacement scan. Then stop.
+- `scanIdentity` empty, or the file missing: a CI pull request, or a code scan
+  from Cursor or another external agent. No scan exists yet. Stop.
 
 When preflight exits 0, read the file once. `$REPO` is `repo`. Use the
 table above for `scanType` and `scanIdentity`. Empty `org` and `project` mean
@@ -139,9 +146,12 @@ because the branch changed.
 another branch, is not a baseline.
 
 Ignore the scan whose identity is `preflight.scanIdentity` when choosing this
-baseline. It is the scan being filled.
+baseline. It is the UI code scan being filled. A CI run has no such identity.
 
-| Previous scan of this type | `scanIdentity` empty (Cursor) | `scanIdentity` set (worker) |
+A `CIRiskScan` uses the empty column below. Empty `scanIdentity` is expected.
+Do not re-read `CHAOS_RISK_SCAN_ID`.
+
+| Previous scan of this type | `scanIdentity` empty (CI, or a code scan with no UI scan) | `scanIdentity` set (UI code scan) |
 |---|---|---|
 | None | Full inventory. Phase 9 creates the scan. | Full inventory. Phase 9 updates that scan. |
 | Same `commitSHA` as `HEAD` | Stop. Do not inventory, fetch rules, create services, or create a scan. Say which scan type, branch, pull request, and commit were already scanned. | Do not fetch rules or create services. Run inventory with `--since` set to that commit, expect `scanMode unchanged`, and do not open source files. Phase 9 updates that scan and submits an empty findings list so the UI scan completes. |
@@ -462,8 +472,13 @@ is set, update that scan and submit the empty findings list so the UI scan
 completes. An `unchanged` run submits that empty list only when
 `preflight.scanIdentity` is set.
 
-When `preflight.scanIdentity` is set, that scan already exists. Do not call
-`harness_create`.
+When `preflight.scanType` is `CIRiskScan`, `scanIdentity` is empty. That is
+expected: this pull request has no scan yet. Follow the empty-identity steps
+below, including the stop when a diff has no findings. Do not call
+`harness_update` and do not look for a QUEUED scan.
+
+When `preflight.scanType` is `CodeRepository` and `scanIdentity` is set, that
+UI scan already exists. Do not call `harness_create`.
 
 1. `harness_update(resource_type="chaos_risk_scan", resource_id=<preflight.scanIdentity>, confirm=true, body=<scan.json>)`.
    The file is `status` `ANALYSING` plus `source`.
@@ -473,7 +488,8 @@ When `preflight.scanIdentity` is set, that scan already exists. Do not call
    A failure that says the scan is not accepting findings means it already completed:
    do not set `ERRORED` and do not create another. Say so and stop.
 
-When `preflight.scanIdentity` is empty, and the mode is `full` or validation kept findings:
+When `preflight.scanIdentity` is empty (`CIRiskScan`, or a code scan from Cursor
+or another external agent), and the mode is `full` or validation kept findings:
 
 1. `harness_create(resource_type="chaos_risk_scan", confirm=true, body=<scan.json>)`.
 2. `harness_execute(resource_type="chaos_risk_scan", action="submit_findings", resource_id=<printed identity>, body=<the findings object>)`.
@@ -484,12 +500,21 @@ When `preflight.scanIdentity` is empty, and the mode is `full` or validation kep
 Run `pr_comment.py` only when `preflight.scanType` is `CIRiskScan`, after findings
 are submitted. `harness_get` the scan first and pass `--score` with
 `riskSummary.score`. Posting before that get leaves the score as not available.
+The script uses the same comment body for GitHub, GitLab, and Bitbucket Cloud.
 The first run posts one comment. A later push to the same pull request updates
-that comment (`comment updated`). The comment carries `<!-- harness-ci-risk-scan -->`.
-A code scan does not post a comment. A comment failure does not undo the scan.
-Do not call `api.github.com` yourself. `GITHUB_TOKEN` starting with `hbroker-`
-is the placeholder the script sends to the local broker. If the script prints
-`comment not posted` or `comment skipped`, say that in the summary and continue.
+the comment carrying `<!-- harness-ci-risk-scan -->` (`comment updated`).
+A code scan does not post a comment. Harness Code scans complete without a PR
+comment. A comment failure does not undo the scan.
+
+| Provider | Authentication |
+|---|---|
+| GitHub | `GITHUB_TOKEN`, `GH_TOKEN`, or `DRONE_NETRC_PASSWORD`. An `hbroker-` placeholder uses the local GitHub broker |
+| GitLab | `GITLAB_TOKEN`, `GL_TOKEN`, or `DRONE_NETRC_PASSWORD`. An `hbroker-` placeholder uses the local GitLab broker. Self-managed hosts need `DRONE_REPO_SCM=GitLab` |
+| Bitbucket Cloud | `BITBUCKET_TOKEN` or `DRONE_NETRC_PASSWORD`. An `hbroker-` `BITBUCKET_TOKEN` uses the local broker. Add `BITBUCKET_USERNAME` or `DRONE_NETRC_USERNAME` for Basic API-token auth. `BITBUCKET_API_URL` must be `https://api.bitbucket.org` so the broker allowlists that host |
+
+Do not call provider APIs yourself. The `hbroker-` placeholder is sent to the local broker for GitHub, GitLab, and `BITBUCKET_TOKEN`.
+If the script prints `comment not posted` or `comment skipped`, say that in the
+summary and continue.
 
 ```bash
 SKILL_DIR="<directory containing this file>"; TMP="/tmp/chaos-scan"; REPO="<preflight repo>"; mkdir -p "$TMP" && python3 "$SKILL_DIR/scripts/pr_comment.py" --repo "$REPO" --pr "<preflight pullRequestNumber>" \
@@ -571,7 +596,7 @@ that were linked.
 - "Scan this repo for resilience risks we can test with chaos" — inventory, onboard, submit. No questions.
 - "Scan this feature branch" — full inventory when this branch has no previous scan. Reuse the custom service and chaos service for each module. Findings for module `api` on `feature/retry-budget` land on the same `payments-api` service as `main`.
 - "Scan again, nothing new committed" — the newest scan of this branch already has this `commitSHA`. Stop. Do not create a scan.
-- "Scan again after new commits on the same branch" — reuse those services and pass `--since` the previous scan's `commitSHA`. Only changed files are read. A Cursor diff with no findings does not create a scan. A worker run still updates the existing scan and submits, including an empty list.
+- "Scan again after new commits on the same branch" — reuse those services and pass `--since` the previous scan's `commitSHA`. Only changed files are read. A CI diff, or a code scan with no UI scan, does not create a scan when the diff has no findings. A UI code scan still updates the existing scan and submits, including an empty list.
 - "Run a chaos code scan and link `services/api` to the `payments-api` service" — Phase 9 uses that link and still onboards any other module that has findings.
 - "Why was my finding dropped?" — read `dropped` in `valid.json` and explain the reason.
 - "Add a rule for retries without backoff" — rule authoring only, and this one waits for confirmation.
@@ -583,14 +608,16 @@ that were linked.
 Follow this order. The Harness submit is a few seconds; the time is spent reading source.
 
 1. Run `preflight.py` once, as the single command in Phase 1. Do not probe git or `DRONE_*` again.
-2. Same commit and `scanIdentity` empty: stop. Same commit and `scanIdentity`
-   set: inventory with `--since` that commit (`unchanged`), update that scan to
+2. Same commit and `scanIdentity` empty (a CI pull request, or a code scan with
+   no UI scan): stop. Same commit and `scanIdentity` set (a UI code scan):
+   inventory with `--since` that commit (`unchanged`), update that scan to
    ANALYSING, and submit an empty findings list. Do not read source files.
 3. Different commit: pass `--since` that scan's `commitSHA`. Inventory reads only
    changed files. No previous scan of this type is a full inventory. Reuse the
-   custom service and chaos service for each module. A Cursor diff with no
-   findings stops without creating a scan. A worker diff with no findings still
-   updates the existing scan and submits an empty list.
+   custom service and chaos service for each module. A CI diff, or a code scan
+   with no UI scan, stops without creating a scan when the diff has no findings.
+   A UI code scan with no findings still updates the existing scan and submits
+   an empty list.
 4. Read the `actionable` stderr lines. Do not pretty-print `inventory.json`.
    One read per cited file. On a `diff` scan, do not open a file the inventory did not cite.
 5. List rules once. Save the trimmed `rules.json` from Phase 3, including `spec.dataSource`. `harness_get` a rule only when `spec.faults` is absent.
@@ -612,14 +639,14 @@ module and 100 per scan; the validator enforces both.
 | `coverage.py` reports a bad disposition | The `reason` must be from the allowed list and `mitigation` must be an existing file and line at `HEAD` |
 | Baseline scan listed but `harness_get` returns 404 | It was deleted. Run a full scan and note that no baseline existed |
 | `not a git work tree` or `no git checkout with an origin remote` | `preflight.py` looks at `$HARNESS_WORKSPACE`, then a child directory that has an `origin` remote. Git Clone checks out to `/harness/<repo>`. When `preflight.json` has a `scanIdentity`, update that scan to `ERRORED` with `errorMessage` and stop. An empty `scanIdentity` stops with no update |
-| Preflight exits 1 (`DRONE_TARGET_BRANCH` missing, fetch failed, merge-base failed) | Read `error` in `preflight.json`. A worker code or CI scan (`scanIdentity` set) is updated to `ERRORED`. A Cursor scan (`scanIdentity` empty) stops. Do not inventory and do not post a comment |
-| `baseSHA is required` or merge-base failed | Do not create the scan. `preflight.json` has `error`. Mark a worker scan `ERRORED` and stop. A Cursor run has no scan to update |
+| Preflight exits 1 (`DRONE_TARGET_BRANCH` missing, fetch failed, merge-base failed) | Read `error` in `preflight.json`. A UI code scan (`scanIdentity` set) is updated to `ERRORED`. A CI run, or a code scan with no UI scan (`scanIdentity` empty), stops. Do not inventory and do not post a comment |
+| `baseSHA is required` or merge-base failed | Do not create the scan. `preflight.json` has `error`. Mark a UI code scan `ERRORED` and stop. A CI run, or a Cursor or external code scan, has no scan to update |
 | `must be an array of strings` | `evidence`, `remediation`, and `resilienceTestingRec` are JSON arrays. Patch the draft. Do not read the validator |
 | Baseline commit is not an ancestor of HEAD | Inventory falls back to a full scan. This happens after a rebase or on a branch with no previous scan |
 | `the repository has no origin remote` | Add an `origin` remote; risks are keyed by repo URL |
 | Stored repo URL starts with `127.0.0.1/proxy/` | Use inventory `repo.repoURL`. The git broker prefix is not the repository |
 | Service identity ends in `-root` on a single-module repo | Use the module's `serviceIdentity`. `root` is only for the `.` module of a monorepo |
-| Pull request has no scan comment | `pr_comment.py` posts through the in-container broker when `GITHUB_TOKEN` starts with `hbroker-`. A direct call to `api.github.com` with that placeholder returns 401. A later run updates the comment that contains `<!-- harness-ci-risk-scan -->`. A code scan does not post a comment |
+| Pull request has no scan comment | Check the provider credentials in Phase 9. GitHub and GitLab send an `hbroker-` placeholder to the in-container broker. Bitbucket does so for `BITBUCKET_TOKEN`. The broker allowlists a host only when a URL env names it (`GITHUB_API_URL`, `GITLAB_API_URL`, or `BITBUCKET_API_URL`). Harness Code comments are not supported and are skipped. A later run updates the comment containing `<!-- harness-ci-risk-scan -->`. A comment failure does not change the scan, and a code scan does not post a comment |
 | `snippet does not match the file` | Copy the snippet from the file at `HEAD`; check the line range covers it |
 | `names none of the rule faults` | Mention one of the rule's `spec.faults` in `resilienceTestingRec` |
 | `rule ... is not in the fetched rule list` | Re-fetch rules after creating one in Phase 5 |

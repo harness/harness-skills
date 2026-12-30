@@ -38,6 +38,15 @@ The work is split so evidence cannot be invented: scripts extract facts and
 verify snippets; you only map verified facts to rules and write the
 explanation; the server re-validates everything.
 
+## Harness MCP server selection
+
+Before Phase 2, select the Harness MCP server once and use it for every
+`harness_*` call in this skill. When a connector-backed Harness MCP server is
+available, such as `mcp__account_mcp__*`, use that server and do not call the
+built-in `mcp__harness__*` tools. Use the built-in server only when no
+connector-backed Harness MCP server is available. Do not switch servers after
+an authentication failure.
+
 ## Which run this is
 
 Preflight chooses the run. Do not choose it yourself, and do not read

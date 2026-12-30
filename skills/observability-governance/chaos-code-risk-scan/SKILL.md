@@ -16,7 +16,7 @@ description: >-
   scan, resilience review of this service.
 metadata:
   author: Harness
-  version: 1.2.0
+  version: 1.2.1
   mcp-server: harness-mcp-v2
   module: CHAOS
   summary: Scan a code repository for chaos-provable resilience risks and report them as a risk scan
@@ -37,6 +37,15 @@ to a chaos service, recommends experiments.
 The work is split so evidence cannot be invented: scripts extract facts and
 verify snippets; you only map verified facts to rules and write the
 explanation; the server re-validates everything.
+
+## Harness MCP server selection
+
+Before Phase 2, select the Harness MCP server once and use it for every
+`harness_*` call in this skill. When a connector-backed Harness MCP server is
+available, such as `mcp__account_mcp__*`, use that server and do not call the
+built-in `mcp__harness__*` tools. Use the built-in server only when no
+connector-backed Harness MCP server is available. Do not switch servers after
+an authentication failure.
 
 ## Which run this is
 

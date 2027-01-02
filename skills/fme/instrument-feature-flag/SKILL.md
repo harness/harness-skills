@@ -17,7 +17,7 @@ description: >-
   getTreatment, add SDK evaluation call.
 metadata:
   author: Harness
-  version: 1.0.1
+  version: 1.0.2
   mcp-server: harness-mcp
   summary: Gate application code through an extensible flag abstraction, after stack detection and clarification
 license: Apache-2.0

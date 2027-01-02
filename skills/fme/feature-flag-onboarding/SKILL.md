@@ -17,7 +17,7 @@ description: >-
   targeting alone (update-flag-targeting), or metric/experiment setup.
 metadata:
   author: Harness
-  version: 1.0.1
+  version: 1.0.2
   mcp-server: harness-mcp
   summary: Set up and verify a first feature flag in an existing project; resume partial onboarding
 license: Apache-2.0

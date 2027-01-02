@@ -1,6 +1,6 @@
 {
   "name": "harness-skills",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "repository": "https://github.com/harness/harness-skills",
   "plugins": [
     {
@@ -401,7 +401,7 @@
       "plugin": "harness-fme",
       "path": "skills/fme/feature-flag-onboarding",
       "summary": "Set up and verify a first feature flag in an existing project; resume partial onboarding",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "mcp_server": "harness-mcp",
       "compatibility": "Requires the Harness MCP server or the Harness CLI, plus local application code access and (for live proof) runtime/build access; guidance-only or partial if application/runtime access is unavailable"
     },
@@ -419,7 +419,7 @@
       "plugin": "harness-fme",
       "path": "skills/fme/instrument-feature-flag",
       "summary": "Gate application code through an extensible flag abstraction, after stack detection and clarification",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "mcp_server": "harness-mcp",
       "compatibility": "Requires the Harness MCP server or the Harness CLI for flag reads, plus local application code access to make edits; guidance-only (no edits) if application access is unavailable"
     },

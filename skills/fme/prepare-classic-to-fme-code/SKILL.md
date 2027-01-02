@@ -24,7 +24,7 @@ compatibility: Needs local access to the application code. Makes no Harness API 
 
 # Prepare Classic to FME Code
 
-Make an application's flag evaluation work with Harness Feature Flags (Classic) and Harness FME through one app-owned wrapper, then hand the team a safe way to switch. The FME flags are assumed to exist already under the same names the code uses for Classic. This skill changes code and configuration only: it does not copy or create flags, and it does not remove Classic (customers do that separately, whenever they choose). For new FME flags use `/create-feature-flag` and `/instrument-feature-flag` once the wrapper exists.
+Make an application's flag evaluation work with Harness Feature Flags (Classic) and Harness FME through one app-owned wrapper, then hand the team a safe way to switch. The FME flags are assumed to exist already under the same names the code uses for Classic. This skill changes code and configuration only: it does not copy or create flags, and it does not remove Classic (customers do that separately, whenever they choose).
 
 ## Tools
 
@@ -49,7 +49,7 @@ Say the trade-off plainly, then follow the choice. Both modes use a wrapper: cal
 
 ### Phase 3: Inventory call sites and flag contracts
 
-List every evaluation call site, including tests and dynamically built names (dynamic names need human review). For each flag record: the name used in code (assumed identical in FME), Classic variation type, the call-site default, the identity used (user, account, device), and how callers use the result. Identity and traffic type ambiguity: ask, never default to an anonymous key. Check each name against FME's current naming rules; a name Classic allows but FME rejects is reported and that flag stops, never renamed. Read [the evaluation contract](references/wrapper-design.md#evaluation-contract) and record, per non-boolean flag, the treatment-to-value map and config shape. Every treatment name must be confirmed from code, tests or the flag owner; there are no defaults, and an unconfirmed mapping stays a flagged open item.
+List every evaluation call site, including tests and dynamically built names (dynamic names need human review). For each flag record: the name used in code (assumed identical in FME), Classic variation type, the call-site default, the identity used (user, account, device), and how callers use the result. Identity and traffic type ambiguity: ask, never default to an anonymous key. Read [the evaluation contract](references/wrapper-design.md#evaluation-contract) and record, per non-boolean flag, the treatment-to-value map and config shape. Every treatment name must be confirmed from code, tests or the flag owner; there are no defaults, and an unconfirmed mapping stays a flagged open item.
 
 ### Phase 4: Design the wrapper and get approval
 
@@ -70,7 +70,7 @@ In the app's existing framework, add one shared contract suite that runs against
 
 ### Phase 7: Hand off
 
-Interoperable mode: give the team [the cutover runbook](references/classic-vs-fme.md#cutover-runbook-interoperable-mode) adapted to the app: per-environment checks, ring order, rollback and who owns each step. Direct mode: before deploy, verify that the FME flags exist under the same names with the mapped treatments, that the FME SDK key is present in every environment, and that partial-rollout flags were handled as in the runbook preconditions; state that rollback is a redeploy, and ask whether the Classic SDK dependency stays in the manifest or is removed with the approved change. Report the mode, runtime classes, files changed, flags covered, flags stopped (invalid names, unconfirmed mappings), dependency and config changes, tests (passed, failed, not run) and what remains unverified. Never commit, push, deploy or flip an environment as part of this skill.
+Interoperable mode: give the team [the cutover runbook](references/classic-vs-fme.md#cutover-runbook-interoperable-mode) adapted to the app: per-environment checks, ring order, rollback and who owns each step. Direct mode: before deploy, verify that the FME flags exist under the same names with the mapped treatments, that the FME SDK key is present in every environment, and that partial-rollout flags were handled as in the runbook preconditions; state that rollback is a redeploy, and ask whether the Classic SDK dependency stays in the manifest or is removed with the approved change. Report the mode, runtime classes, files changed, flags covered, flags stopped (unconfirmed mappings), dependency and config changes, tests (passed, failed, not run) and what remains unverified. Never commit, push, deploy or flip an environment as part of this skill.
 
 ## Examples
 
@@ -90,7 +90,6 @@ Interoperable mode: give the team [the cutover runbook](references/classic-vs-fm
 
 | Problem | Solution |
 |---|---|
-| Flag name is valid in Classic but not in FME | Report it, stop for that flag, ask the owner; never rename silently |
 | Evaluation returns `control` after the switch | Treat as degraded and return the call-site default; check SDK key and environment, readiness, and that the flag exists in that FME environment (owner's prerequisite) |
 | Users change treatment at cutover | Bucketing differs between systems; see [the cutover runbook](references/classic-vs-fme.md#cutover-runbook-interoperable-mode) on mid-rollout flags |
 | Startup fails on the provider key | Working as designed: set the key explicitly in that environment |

@@ -67,6 +67,7 @@
         "manage-experiments",
         "manage-flag-lifecycle",
         "manage-segments",
+        "prepare-classic-to-fme-code",
         "review-experiment-results",
         "update-flag-targeting"
       ]
@@ -457,6 +458,15 @@
       "version": "1.3.1",
       "mcp_server": "harness-mcp",
       "compatibility": "Requires Harness MCP or CLI; RULE_BASED rule changes use the Harness rule editor"
+    },
+    {
+      "name": "prepare-classic-to-fme-code",
+      "plugin": "harness-fme",
+      "path": "skills/fme/prepare-classic-to-fme-code",
+      "summary": "Build a flag wrapper so app code runs on Classic Feature Flags, FME, or both, switched by configuration",
+      "version": "1.0.0",
+      "mcp_server": "harness-mcp",
+      "compatibility": "Needs local access to the application code. Makes no Harness API calls, so no MCP server or CLI is required; guidance-only without code access"
     },
     {
       "name": "review-experiment-results",

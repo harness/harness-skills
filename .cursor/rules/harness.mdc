@@ -95,6 +95,7 @@ Plugin `harness-fme`, folder `skills/fme/`.
 | `/manage-experiments` | Feature-flag experiment design/lifecycle; delegates metrics and states CLI update limitations |
 | `/manage-flag-lifecycle` | Flag metadata, archive readiness, archive/unarchive, and delete |
 | `/manage-segments` | Segment metadata, STANDARD membership, and RULE_BASED editor workflows with mandatory pre-write reference checks |
+| `/prepare-classic-to-fme-code` | Build a flag wrapper so app code runs on Classic Feature Flags, FME, or both, switched by configuration |
 | `/review-experiment-results` | Explain experiment results, including winner, significance, guardrail impact, and data-quality caveats |
 | `/update-flag-targeting` | Ramp, rules, individual targets, allocation, treatments, kill/restore, env-to-env copy, and initializing definitions |
 

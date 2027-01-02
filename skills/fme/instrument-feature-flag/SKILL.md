@@ -48,7 +48,7 @@ Follow [scope-establishment.md](../../../references/scope-establishment.md). Car
 
 ### Phase 2: Detect the codebase before integration questions
 
-Inspect the real application: language/framework/runtime and package manager (lockfiles/manifests), which app/package in a monorepo is plausible, the installed FME/OpenFeature/Classic-FF SDK and its version, and any existing flag wrapper/facade (grep flag-adjacent helper names, not only raw SDK calls). See [sdk-patterns.md](../../../references/fme/sdk-patterns.md) for detection signals and [language-guidance.md](../../../references/fme/language-guidance.md#phase-3-sdk--provider-identification) for the native-FME/OpenFeature/Classic-FF contract table — FME native treatments are **names**, not booleans, and batch/config/async evaluation calls have their own result shapes; never assume a signature shared across them. **Stop:** Classic FF-only repo with no matching FME flag; or an OpenFeature provider whose configured target (FME project/environment) is unverified — confirm it before treating `getBooleanValue`/etc. as evidence about this flag. Summarize detected facts in 3–5 bullets before asking integration questions. With no application access, ask for the missing non-secret context and provide guidance only: no invented file locations, edits or test success. An absent SDK is a setup case, not an unknown-signature exception: propose a runtime-appropriate package from verified official docs, and include installation/version changes in the approval plan.
+Inspect the real application: language/framework/runtime and package manager (lockfiles/manifests), which app/package in a monorepo is plausible, the installed FME/OpenFeature/Classic-FF SDK and its version, and any existing flag wrapper/facade (grep flag-adjacent helper names, not only raw SDK calls). See [sdk-patterns.md](../../../references/fme/sdk-patterns.md) for detection signals and [language-guidance.md](../../../references/fme/language-guidance.md#phase-3-sdk--provider-identification) for the native-FME/OpenFeature/Classic-FF contract table — FME native treatments are **names**, not booleans, and batch/config/async evaluation calls have their own result shapes; never assume a signature shared across them. **Stop:** Classic FF-only repo with no matching FME flag (if the user wants the app to run on Classic and FME, hand off to `/prepare-classic-to-fme-code`); or an OpenFeature provider whose configured target (FME project/environment) is unverified — confirm it before treating `getBooleanValue`/etc. as evidence about this flag. Summarize detected facts in 3–5 bullets before asking integration questions. With no application access, ask for the missing non-secret context and provide guidance only: no invented file locations, edits or test success. An absent SDK is a setup case, not an unknown-signature exception: propose a runtime-appropriate package from verified official docs, and include installation/version changes in the approval plan.
 
 ### Phase 3: Ask only what inspection didn't resolve
 
@@ -93,7 +93,7 @@ Report application/revision, flag and selected environment IDs, approved subject
 - "Wire up `v1`/`v2`/`v3` treatments with per-treatment config and a safe fallback" — confirm each treatment's config shape and the fallback explicitly; never assume `off`.
 - "Build a customer-extensible wrapper so merchants can add their own treatment later" — Phase 5 proposes a facade with a treatment-to-handler map extension point; approve, implement, then add wrapper-level and call-site tests for each handler.
 - "I don't have access to the app repo right now" — ask for necessary non-secret context and give guidance only; implementation, exact locations and tests remain unverified.
-- "This repo only has Classic FF, not FME" — stop per Phase 2.
+- "This repo only has Classic FF, not FME" — stop per Phase 2; for a Classic-to-FME wrapper, point to `/prepare-classic-to-fme-code`.
 
 ## Performance Notes
 
@@ -109,7 +109,7 @@ Report application/revision, flag and selected environment IDs, approved subject
 | Definition missing or targeting insufficient for the agreed treatments | Delegate to `/update-flag-targeting` with a fresh approval |
 | Treatment name in code doesn't match the live `treatments` array | Re-read the definition; fix the code reference, never rename the live treatment to match the code |
 | Can't tell which app/package is the gating target | Ask — don't guess from the flag's name or traffic type |
-| Repo uses Classic FF only, or an OpenFeature provider of unknown origin | Stop; confirm the actual flag system before writing any evaluation code |
+| Repo uses Classic FF only, or an OpenFeature provider of unknown origin | Stop; confirm the actual flag system before writing any evaluation code. For a Classic-to-FME wrapper, use `/prepare-classic-to-fme-code` |
 
 ## References
 

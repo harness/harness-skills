@@ -70,7 +70,7 @@ Install in Claude Code: `/plugin install harness-access-control --marketplace ha
 
 ### Harness FME (Feature Flags & Experimentation)
 
-Plugin `harness-fme` (16 skills), folder `skills/fme/`.
+Plugin `harness-fme` (17 skills), folder `skills/fme/`.
 Install in Claude Code: `/plugin install harness-fme --marketplace harness/harness-skills`.
 
 | Skill | Invoke in Claude Code | Description |
@@ -89,6 +89,7 @@ Install in Claude Code: `/plugin install harness-fme --marketplace harness/harne
 | [manage-experiments](skills/fme/manage-experiments/SKILL.md) | `/harness-fme:manage-experiments` | Feature-flag experiment design/lifecycle; delegates metrics and states CLI update limitations |
 | [manage-flag-lifecycle](skills/fme/manage-flag-lifecycle/SKILL.md) | `/harness-fme:manage-flag-lifecycle` | Flag metadata, archive readiness, archive/unarchive, and delete |
 | [manage-segments](skills/fme/manage-segments/SKILL.md) | `/harness-fme:manage-segments` | Segment metadata, STANDARD membership, and RULE_BASED editor workflows with mandatory pre-write reference checks |
+| [prepare-classic-to-fme-code](skills/fme/prepare-classic-to-fme-code/SKILL.md) | `/harness-fme:prepare-classic-to-fme-code` | Build a flag wrapper so app code runs on Classic Feature Flags, FME, or both, switched by configuration |
 | [review-experiment-results](skills/fme/review-experiment-results/SKILL.md) | `/harness-fme:review-experiment-results` | Explain experiment results, including winner, significance, guardrail impact, and data-quality caveats |
 | [update-flag-targeting](skills/fme/update-flag-targeting/SKILL.md) | `/harness-fme:update-flag-targeting` | Ramp, rules, individual targets, allocation, treatments, kill/restore, env-to-env copy, and initializing definitions |
 

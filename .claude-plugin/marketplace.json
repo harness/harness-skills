@@ -4,7 +4,7 @@
     "name": "Harness"
   },
   "metadata": {
-    "description": "84 Harness skills for AI coding agents, as 11 domain plugins."
+    "description": "85 Harness skills for AI coding agents, as 11 domain plugins."
   },
   "plugins": [
     {
@@ -78,7 +78,7 @@
     {
       "name": "harness-fme",
       "displayName": "Harness FME (Feature Flags & Experimentation)",
-      "description": "16 skills: Discover, create, target, roll out, clean up and experiment with Harness FME feature flags, segments and metrics.",
+      "description": "17 skills: Discover, create, target, roll out, clean up and experiment with Harness FME feature flags, segments and metrics.",
       "source": ".",
       "strict": false,
       "skills": [

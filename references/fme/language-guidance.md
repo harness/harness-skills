@@ -36,7 +36,7 @@ Once language and runtime are known, confirm which contract applies — the thre
 | OpenFeature + FME provider | `@openfeature/*` plus a Split/FME provider package | `getBooleanValue`/`getStringValue`/etc., each typed, with OpenFeature's own default/`ERROR` reason semantics |
 | Classic Harness FF | `@harnessio/ff-*`, `boolVariation`/`stringVariation`/`numberVariation`/`jsonVariation` | Typed variation call with an explicit **default value** argument; a different product and contract from FME |
 
-Verify the exact method, arguments, synchronous/asynchronous behavior and result shape against the installed package's version/types and official docs — don't assume a shared signature or return type. For OpenFeature, verify that the actual configured provider targets the intended FME project/environment; the generic API alone is not evidence. Classic FF is a different product: stop and clarify rather than modifying its integration under an FME workflow.
+Verify the exact method, arguments, synchronous/asynchronous behavior and result shape against the installed package's version/types and official docs — don't assume a shared signature or return type. For OpenFeature, verify that the actual configured provider targets the intended FME project/environment; the generic API alone is not evidence. Classic FF is a different product: stop and clarify rather than modifying its integration under an FME workflow. If the intent is to make the app run on Classic and FME through one wrapper, route to `/prepare-classic-to-fme-code`.
 
 ## Reuse before building a wrapper
 
@@ -72,10 +72,10 @@ Server-side SDK keys never belong in a browser bundle; browser/mobile SDKs use t
 ## Official references
 
 - [FME documentation hub](https://developer.harness.io/docs/feature-management-experimentation/)
-- [FME client-side SDKs](https://developer.harness.io/docs/feature-management-experimentation/sdks-and-infrastructure/client-side-sdks/)
-- [FME server-side SDKs](https://developer.harness.io/docs/feature-management-experimentation/sdks-and-infrastructure/server-side-sdks/)
-- [FME React SDK](https://developer.harness.io/docs/feature-management-experimentation/sdks-and-infrastructure/client-side-sdks/react-sdk/)
-- [FME fallback treatments](https://developer.harness.io/docs/feature-management-experimentation/feature-management/setup/fallback-treatment/)
-- [FME OpenFeature providers](https://developer.harness.io/docs/feature-management-experimentation/sdks-and-infrastructure/openfeature/nodejs-sdk/)
+- [FME client-side SDKs](https://developer.harness.io/feature-management-experimentation/new-to-fme/sdks-and-customer-deployed-components/client-side-sdks)
+- [FME server-side SDKs](https://developer.harness.io/feature-management-experimentation/new-to-fme/sdks-and-customer-deployed-components/server-side-sdks)
+- [FME React SDK](https://developer.harness.io/feature-management-experimentation/new-to-fme/sdks-and-customer-deployed-components/client-side-sdks/client-side-standard-sdks/react-sdk)
+- [FME fallback treatments](https://developer.harness.io/feature-management-experimentation/use-fme/feature-management/setup/fallback-treatment)
+- [FME OpenFeature providers](https://developer.harness.io/feature-management-experimentation/new-to-fme/sdks-and-customer-deployed-components/openfeature-providers)
 - [OpenFeature provider concept](https://openfeature.dev/docs/reference/concepts/provider)
 - [Classic Harness Feature Flags SDK reference](https://developer.harness.io/docs/feature-flags/use-ff/ff-sdks/server-sdks/node-js-sdk-reference/)

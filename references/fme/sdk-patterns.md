@@ -34,7 +34,7 @@ Check dependencies and imports for these packages:
 
 If a flag is only referenced via a flag set, a plain key grep returns nothing.
 
-**Classic FF vs FME:** Harness Classic FF (`@harnessio/ff-*`) is a separate system. If the repo uses only Classic FF and FME has no such flag, stop.
+**Classic FF vs FME:** Harness Classic FF (`@harnessio/ff-*`) is a separate system. If the repo uses only Classic FF and FME has no such flag, stop; to prepare the code for both, use `/prepare-classic-to-fme-code`.
 
 These shapes are illustrative, not a promised per-language/version spec: before writing an evaluation call, confirm its actual arguments, synchronous/asynchronous behavior and result shape against the installed version/types and official docs. Native treatment values are names, not booleans; batch/config APIs and typed provider methods differ. See [language-guidance.md](language-guidance.md#phase-3-sdk--provider-identification) for the SDK/provider decision and [detect-before-ask workflow](language-guidance.md#phase-1-detect-before-asking).
 
